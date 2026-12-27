@@ -1,7 +1,7 @@
 {
   "name": "@blueheartsworkshop/color-picker-core",
-  "version": "0.5.0",
-  "description": "Framework-agnostic color picker logic (HSV/RGB/HEX, controller, EyeDropper)",
+  "version": "0.5.1",
+  "description": "Framework-agnostic CSS Color 4 color picker core with OKLCH, Display P3, APCA and WCAG contrast, gradients, color harmony, color blindness simulation, EyeDropper, and 9-locale i18n with RTL.",
   "license": "MIT",
   "author": "BlueHeartsWorkShop (https://github.com/BlueHeartsWorkShop)",
   "homepage": "https://blueheartsworkshop.github.io/color-picker/",
@@ -44,7 +44,20 @@
     "accessible",
     "typescript",
     "zero-dependency",
-    "palette"
+    "palette",
+    "css-color-4",
+    "oklab",
+    "lch",
+    "hwb",
+    "display-p3",
+    "apca",
+    "gradient",
+    "css-gradient",
+    "color-harmony",
+    "color-blindness",
+    "shadcn-registry",
+    "i18n",
+    "rtl"
   ],
   "repository": {
     "type": "git",

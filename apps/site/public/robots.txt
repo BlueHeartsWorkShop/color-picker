@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://blueheartsworkshop.github.io/color-picker/sitemap.xml

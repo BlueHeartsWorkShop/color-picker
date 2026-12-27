@@ -1,7 +1,7 @@
 {
   "name": "@blueheartsworkshop/color-picker-react",
-  "version": "0.5.0",
-  "description": "shadcn-styled React color picker",
+  "version": "0.5.1",
+  "description": "shadcn-style React color picker with CSS Color 4, OKLCH, Display P3, APCA and WCAG contrast, CSS gradients, color harmony, and color blindness simulation.",
   "license": "MIT",
   "author": "BlueHeartsWorkShop (https://github.com/BlueHeartsWorkShop)",
   "homepage": "https://blueheartsworkshop.github.io/color-picker/",
@@ -56,7 +56,21 @@
     "eyedropper",
     "wcag",
     "accessible",
-    "typescript"
+    "typescript",
+    "react-color-picker",
+    "css-color-4",
+    "oklab",
+    "lch",
+    "hwb",
+    "display-p3",
+    "apca",
+    "gradient",
+    "css-gradient",
+    "color-harmony",
+    "color-blindness",
+    "shadcn-registry",
+    "i18n",
+    "rtl"
   ],
   "repository": {
     "type": "git",

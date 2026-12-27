@@ -8,6 +8,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-27
+
+### Changed
+
+- Updated the site’s SEO metadata and structured data, and added `robots.txt` and `sitemap.xml` for search discoverability.
+- Updated package descriptions and npm keywords across all five packages for improved package discovery.
+
 ## [0.5.0] - 2026-12-27
 
 ### Added

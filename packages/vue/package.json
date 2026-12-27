@@ -1,7 +1,7 @@
 {
   "name": "@blueheartsworkshop/color-picker-vue",
-  "version": "0.5.0",
-  "description": "shadcn-styled Vue 3 color picker",
+  "version": "0.5.1",
+  "description": "shadcn-style Vue 3 color picker with CSS Color 4, OKLCH, Display P3, APCA and WCAG contrast, CSS gradients, color harmony, and color blindness simulation.",
   "license": "MIT",
   "author": "BlueHeartsWorkShop (https://github.com/BlueHeartsWorkShop)",
   "homepage": "https://blueheartsworkshop.github.io/color-picker/",
@@ -57,7 +57,21 @@
     "eyedropper",
     "wcag",
     "accessible",
-    "typescript"
+    "typescript",
+    "vue-color-picker",
+    "css-color-4",
+    "oklab",
+    "lch",
+    "hwb",
+    "display-p3",
+    "apca",
+    "gradient",
+    "css-gradient",
+    "color-harmony",
+    "color-blindness",
+    "shadcn-registry",
+    "i18n",
+    "rtl"
   ],
   "repository": {
     "type": "git",

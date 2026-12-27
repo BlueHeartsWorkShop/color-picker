@@ -18,3 +18,7 @@ Feature: Localization, color descriptions, palettes, popover layout, and extras
     Then swatches wrap negative hues and pushRecentColor deduplicates and caps entries
     When invoking EyeDropper when unsupported, resolved, and aborted
     Then EyeDropper helpers report support accurately and return the picked hex or null
+
+  Scenario: Computing CSS Anchor Positioning support, logical position-area, and inline styles
+    When checking CSS Anchor Positioning support and generating position areas and anchor styles
+    Then helpers detect CSS.supports accurately, return logical-only position-area values, and emit anchor custom properties

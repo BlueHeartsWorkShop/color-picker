@@ -2,12 +2,14 @@
 import {
   type ColorPickerLabels,
   type ColorPickerLocale,
+  contrastCurveToSvgPath,
+  getContrastCurve,
   getLabels,
   type Hsva,
   pointToSV,
   stepSVFromKey,
   toSafeCssColor,
-} from "@blueheart0/color-picker-core";
+} from "@blueheartsworkshop/color-picker-core";
 import { createEventDispatcher } from "svelte";
 
 export let hsva: Hsva;
@@ -15,6 +17,8 @@ export let hex: string;
 export let disabled = false;
 export let locale: ColorPickerLocale = "en";
 export let labels: Partial<ColorPickerLabels> | undefined = undefined;
+export let contrastAgainst: string | undefined = undefined;
+export let showContrastCurve = false;
 let className = "";
 
 export { className as class };
@@ -31,6 +35,13 @@ $: text = getLabels(locale, labels);
 $: valueText = text.describeColor(hsva);
 $: pure = `hsl(${hsva.h} 100% 50%)`;
 $: areaBg = `linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,${pure})`;
+$: curves =
+  showContrastCurve && contrastAgainst
+    ? [
+        { level: "AA", d: contrastCurveToSvgPath(getContrastCurve(hsva.h, contrastAgainst, 4.5)) },
+        { level: "AAA", d: contrastCurveToSvgPath(getContrastCurve(hsva.h, contrastAgainst, 7)) },
+      ]
+    : null;
 
 function moveTo(e: PointerEvent) {
   if (!area) return;
@@ -98,6 +109,27 @@ function onKey(e: KeyboardEvent) {
   on:lostpointercapture={cancelDrag}
   on:keydown={onKey}
 >
+  {#if curves}
+    <svg
+      aria-hidden="true"
+      class="cp-contrast-curve-svg"
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+      style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none"
+    >
+      {#each curves as curve (curve.level)}
+        <path
+          data-level={curve.level}
+          d={curve.d}
+          fill="none"
+          stroke="#fff"
+          stroke-width="1"
+          stroke-dasharray={curve.level === "AAA" ? "3 3" : undefined}
+          vector-effect="non-scaling-stroke"
+        />
+      {/each}
+    </svg>
+  {/if}
   <span
     data-slot="sv-thumb"
     class="cp-sv-thumb"

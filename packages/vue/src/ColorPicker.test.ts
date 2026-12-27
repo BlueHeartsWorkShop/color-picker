@@ -1,17 +1,21 @@
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import axe from "axe-core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import {
   AlphaSlider,
   ChromeColorPicker,
   CircleColorPicker,
+  ColorArea,
   ColorInput,
   ColorPicker,
+  ColorPickerChannelSlider,
   ColorPickerPopover,
+  ColorPickerRoot,
   CompactColorPicker,
   ContrastBadge,
+  GradientColorPicker,
   HueSlider,
   SliderColorPicker,
   SwatchesColorPicker,
@@ -19,6 +23,98 @@ import {
 } from "./index";
 
 const last = <T>(arr: T[] | undefined): T | undefined => (arr && arr.length > 0 ? arr[arr.length - 1] : undefined);
+
+function mockAnchorSupport(supported: boolean) {
+  const cssDescriptor = Object.getOwnPropertyDescriptor(globalThis, "CSS");
+  const originalCSS = globalThis.CSS;
+  Object.defineProperty(globalThis, "CSS", {
+    configurable: true,
+    writable: true,
+    value: {
+      ...(typeof originalCSS === "object" && originalCSS !== null ? originalCSS : {}),
+      supports: vi.fn((query: string) =>
+        supported ? query.includes("anchor-name") || query.includes("position-area") : false,
+      ),
+    },
+  });
+  return () => {
+    if (cssDescriptor) Object.defineProperty(globalThis, "CSS", cssDescriptor);
+    else Reflect.deleteProperty(globalThis, "CSS");
+  };
+}
+
+describe("GradientColorPicker (Vue)", () => {
+  it("adds, moves, and removes stops", async () => {
+    const wrapper = mount(GradientColorPicker, { attachTo: document.body });
+    const stops = () => wrapper.findAll('[data-slot="gradient-stop"]');
+    const remove = wrapper.get<HTMLButtonElement>('[data-slot="gradient-remove"]');
+    expect(stops()).toHaveLength(2);
+    expect(remove.element.disabled).toBe(true);
+
+    const bar = wrapper.get<HTMLDivElement>('[data-slot="gradient-bar"]');
+    bar.element.getBoundingClientRect = () => ({ left: 0, width: 200 }) as DOMRect;
+    await bar.trigger("click", { clientX: 100 });
+    expect(stops()).toHaveLength(3);
+    expect(last(wrapper.emitted<[string]>("update:modelValue"))?.[0]).toContain("50%");
+    expect(wrapper.emitted("changeEnd")).toHaveLength(1);
+
+    await stops()[2].trigger("keydown", { key: "ArrowRight", shiftKey: true });
+    expect(last(wrapper.emitted<[string]>("change"))?.[0]).toContain("60%");
+
+    await remove.trigger("click");
+    expect(stops()).toHaveLength(2);
+    wrapper.unmount();
+  });
+
+  it("switches type, hides the angle for radial, and syncs modelValue", async () => {
+    const wrapper = mount(GradientColorPicker, {
+      props: { modelValue: "linear-gradient(90deg, #FF0000 0%, #0000FF 100%)" },
+    });
+    const hex = () => wrapper.get<HTMLInputElement>('[data-slot="hex-input"]').element.value;
+    expect(hex()).toBe("#FF0000");
+
+    await wrapper.get('[data-slot="gradient-type-radial"]').trigger("click");
+    expect(wrapper.find('[data-slot="gradient-angle"]').exists()).toBe(false);
+    expect(last(wrapper.emitted<[string]>("update:modelValue"))?.[0]).toMatch(/^radial-gradient/);
+
+    await wrapper.setProps({ modelValue: "linear-gradient(45deg, #00FF00 0%, #000000 100%)" });
+    expect(wrapper.get<HTMLInputElement>('[data-slot="gradient-angle"]').element.value).toBe("45");
+    expect(hex()).toBe("#00FF00");
+    wrapper.unmount();
+  });
+});
+
+describe("ColorPickerRoot + ColorPickerChannelSlider (Vue)", () => {
+  it("shares one controller between channel sliders and emits updates", async () => {
+    const wrapper = mount(ColorPickerRoot, {
+      attachTo: document.body,
+      props: { defaultValue: "#000000" },
+      slots: {
+        default: () => [
+          h(ColorPickerChannelSlider, { channel: "red" }),
+          h(ColorPickerChannelSlider, { channel: "blue" }),
+        ],
+      },
+    });
+    await wrapper.get('[data-slot="red-slider"]').setValue("255");
+    await wrapper.get('[data-slot="blue-slider"]').setValue("255");
+    expect(last(wrapper.emitted("update:modelValue"))).toEqual(["#FF00FF"]);
+
+    await wrapper.get('[data-slot="blue-slider"]').trigger("pointerup");
+    expect(wrapper.emitted("changeEnd")).toHaveLength(1);
+
+    const results = await axe.run(wrapper.element);
+    expect(results.violations).toEqual([]);
+    wrapper.unmount();
+  });
+
+  it("omits cp-root when unstyled", () => {
+    const wrapper = mount(ColorPickerRoot, { props: { unstyled: true } });
+    expect(wrapper.classes()).not.toContain("cp-root");
+    expect(wrapper.attributes("data-unstyled")).toBe("");
+    wrapper.unmount();
+  });
+});
 
 describe("ColorPicker (Vue)", () => {
   it("renders untrusted recent colors as transparent", () => {
@@ -146,6 +242,75 @@ describe("ColorPicker (Vue)", () => {
     });
     expect(overridden.attributes("dir")).toBe("ltr");
     overridden.unmount();
+  });
+});
+
+describe("Contrast tools & compare swatch (Vue)", () => {
+  const hsva = { h: 0, s: 1, v: 1, a: 1 };
+
+  it("ColorArea draws AA/AAA curves only when enabled with a background", async () => {
+    const wrapper = mount(ColorArea, { props: { hsva, hex: "#FF0000", contrastAgainst: "#FFFFFF" } });
+    expect(wrapper.find(".cp-contrast-curve-svg").exists()).toBe(false);
+
+    await wrapper.setProps({ showContrastCurve: true });
+    const svg = wrapper.get(".cp-contrast-curve-svg");
+    expect(svg.attributes("aria-hidden")).toBe("true");
+    expect(svg.get('path[data-level="AA"]').attributes("d")).toMatch(/^M /);
+    expect(svg.get('path[data-level="AAA"]').attributes("d")).toMatch(/^M /);
+
+    await wrapper.setProps({ contrastAgainst: undefined });
+    expect(wrapper.find(".cp-contrast-curve-svg").exists()).toBe(false);
+  });
+
+  it("ContrastBadge reports APCA Lc and level", () => {
+    const wrapper = mount(ContrastBadge, {
+      props: { foreground: "#000000", background: "#FFFFFF", algorithm: "apca", autoFix: true },
+    });
+    expect(wrapper.get(".cp-contrast-ratio").text()).toMatch(/^Lc \d+\.\d$/);
+    expect(wrapper.get(".cp-contrast-pill").text()).toBe("Preferred");
+    expect(wrapper.get(".cp-contrast-pill").attributes("data-pass")).toBe("true");
+    expect(wrapper.find(".cp-contrast-autofix").exists()).toBe(false);
+  });
+
+  it("ContrastBadge offers a fix only when enabled and contrast fails", async () => {
+    const wrapper = mount(ContrastBadge, { props: { foreground: "#AAAAAA", background: "#FFFFFF" } });
+    expect(wrapper.find(".cp-contrast-autofix").exists()).toBe(false);
+
+    await wrapper.setProps({ autoFix: true });
+    await wrapper.get(".cp-contrast-autofix").trigger("click");
+    const fixed = last(wrapper.emitted<[string]>("autoFix"))?.[0] ?? "";
+    expect(fixed).toMatch(/^#[0-9A-F]{6}$/);
+
+    await wrapper.setProps({ foreground: fixed });
+    expect(wrapper.get(".cp-contrast-pill").attributes("data-pass")).toBe("true");
+    expect(wrapper.find(".cp-contrast-autofix").exists()).toBe(false);
+  });
+
+  it("ColorPicker applies the contrast fix and commits it", async () => {
+    const wrapper = mount(ColorPicker, {
+      props: { modelValue: "#AAAAAA", contrastAgainst: "#FFFFFF", showContrastCurve: true },
+    });
+    expect(wrapper.find(".cp-contrast-curve-svg").exists()).toBe(true);
+
+    await wrapper.get(".cp-contrast-autofix").trigger("click");
+    expect(wrapper.emitted("changeEnd")).toHaveLength(1);
+    expect(wrapper.get(".cp-contrast-pill").attributes("data-pass")).toBe("true");
+  });
+
+  it("ColorPicker restores compareColor from the before half", async () => {
+    const wrapper = mount(ColorPicker, {
+      attachTo: document.body,
+      props: { modelValue: "#336699", compareColor: "#FF5733" },
+    });
+    expect((await axe.run(wrapper.element)).violations).toEqual([]);
+
+    await wrapper.get('[data-slot="compare-before"]').trigger("click");
+    expect(last(wrapper.emitted("change"))).toEqual(["#FF5733"]);
+    expect(last(wrapper.emitted("changeEnd"))?.[0]).toBe("#FF5733");
+
+    await wrapper.setProps({ compareColor: undefined });
+    expect(wrapper.find(".cp-compare-swatch").exists()).toBe(false);
+    wrapper.unmount();
   });
 });
 
@@ -312,6 +477,119 @@ describe("ColorPicker variants & popover (Vue)", () => {
     expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
     expect(document.activeElement).toBe(trigger.element);
     wrapper.unmount();
+  });
+
+  it("ColorInput readOnly blocks the popover, clearing, and value changes", async () => {
+    const wrapper = mount(ColorInput, {
+      attachTo: document.body,
+      props: { defaultValue: "#10B981", clearable: true, readOnly: true },
+    });
+    const field = wrapper.get<HTMLInputElement>('[data-slot="color-input-field"]');
+    expect(field.element.readOnly).toBe(true);
+    expect(wrapper.attributes("data-readonly")).toBe("true");
+    expect(wrapper.get<HTMLButtonElement>('[data-slot="color-input-clear"]').element.disabled).toBe(true);
+
+    await wrapper.get('[data-slot="color-input-trigger"]').trigger("click");
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
+
+    await field.setValue("#FF0000");
+    await field.trigger("keydown", { key: "Enter" });
+    expect(wrapper.emitted("update:modelValue")).toBeUndefined();
+    expect(wrapper.emitted("changeEnd")).toBeUndefined();
+    wrapper.unmount();
+  });
+
+  it("ColorInput forwards id, required, invalid, description, and focus events", async () => {
+    const wrapper = mount(ColorInput, {
+      props: { id: "brand", required: true, invalid: true, ariaDescribedby: "brand-help" },
+    });
+    const field = wrapper.get<HTMLInputElement>('[data-slot="color-input-field"]');
+    expect(field.attributes("id")).toBe("brand");
+    expect(field.element.required).toBe(true);
+    expect(field.attributes("aria-invalid")).toBe("true");
+    expect(field.attributes("aria-describedby")).toBe("brand-help");
+    expect(wrapper.attributes("data-invalid")).toBe("true");
+
+    await field.trigger("focus");
+    await field.trigger("blur");
+    expect(wrapper.emitted("focus")).toHaveLength(1);
+    expect(wrapper.emitted("blur")).toHaveLength(1);
+
+    await wrapper.setProps({ invalid: false });
+    expect(field.attributes("aria-invalid")).toBeUndefined();
+    expect(wrapper.attributes("data-invalid")).toBeUndefined();
+    wrapper.unmount();
+  });
+
+  it("ColorInput restores its default value on form reset", async () => {
+    const wrapper = mount(
+      { render: () => h("form", [h(ColorInput, { defaultValue: "#10B981", name: "accent" })]) },
+      { attachTo: document.body },
+    );
+    const field = wrapper.get<HTMLInputElement>('[data-slot="color-input-field"]');
+    await field.setValue("#FF0000");
+    expect(wrapper.get<HTMLInputElement>('input[name="accent"]').element.value).toBe("#FF0000");
+
+    wrapper.get<HTMLFormElement>("form").element.reset();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await flushPromises();
+
+    expect(field.element.value).toBe("#10B981");
+    expect(wrapper.get<HTMLInputElement>('input[name="accent"]').element.value).toBe("#10B981");
+    wrapper.unmount();
+  });
+
+  it("ColorPickerPopover honors side='right', sideOffset, and collisionPadding", async () => {
+    const restoreCSS = mockAnchorSupport(false);
+    const wrapper = mount(ColorPickerPopover, {
+      attachTo: document.body,
+      props: { variant: "circle", side: "right", sideOffset: 20 },
+    });
+    try {
+      await wrapper.get('[data-slot="popover-trigger"]').trigger("click");
+      await flushPromises();
+      const dialog = wrapper.get<HTMLDivElement>('[role="dialog"]');
+      expect(dialog.attributes("data-anchor-positioned")).toBeUndefined();
+      expect(dialog.attributes("data-side")).toBe("right");
+      expect(dialog.element.style.left).toBe("20px");
+
+      await wrapper.setProps({ collisionPadding: 32 });
+      await flushPromises();
+      expect(dialog.element.style.left).toBe("32px");
+      expect(dialog.element.style.top).toBe("32px");
+    } finally {
+      wrapper.unmount();
+      restoreCSS();
+    }
+  });
+
+  it("ColorPickerPopover uses native CSS Anchor Positioning when supported", async () => {
+    const restoreCSS = mockAnchorSupport(true);
+    const wrapper = mount(ColorPickerPopover, {
+      attachTo: document.body,
+      props: { variant: "circle", side: "top", align: "end", sideOffset: 12 },
+    });
+    try {
+      const trigger = wrapper.get<HTMLButtonElement>('[data-slot="popover-trigger"]');
+      await trigger.trigger("click");
+      await flushPromises();
+      const dialog = wrapper.get<HTMLDivElement>('[role="dialog"]');
+
+      expect(trigger.attributes("data-anchor-trigger")).toBe("true");
+      expect(dialog.attributes("data-anchor-positioned")).toBe("true");
+      expect(dialog.attributes("data-side")).toBe("top");
+
+      const anchorName = dialog.element.style.getPropertyValue("--cp-anchor-name");
+      expect(anchorName).toMatch(/^--cp-anchor-[a-zA-Z0-9_-]+$/);
+      expect(trigger.element.style.getPropertyValue("--cp-anchor-name")).toBe(anchorName);
+      expect(dialog.element.style.getPropertyValue("--cp-position-area")).toBe("block-start span-inline-start");
+      expect(dialog.element.style.getPropertyValue("--cp-side-offset")).toBe("12px");
+      expect(dialog.element.style.top).toBe("");
+      expect(dialog.element.style.left).toBe("");
+    } finally {
+      wrapper.unmount();
+      restoreCSS();
+    }
   });
 
   it("exposes slider value text and labeled group semantics", async () => {

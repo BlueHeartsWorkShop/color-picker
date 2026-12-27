@@ -20,4 +20,4 @@ for (const entry of fs.readdirSync(distDir)) {
   }
 }
 
-console.log("Built @blueheart0/color-picker-svelte");
+console.log("Built @blueheartsworkshop/color-picker-svelte");

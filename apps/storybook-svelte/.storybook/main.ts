@@ -19,9 +19,9 @@ const config: StorybookConfig = {
       base: configType === "PRODUCTION" ? "./" : "/",
       resolve: {
         alias: {
-          "@blueheart0/color-picker-core/styles.css": path.join(root, "packages/core/src/styles.css"),
-          "@blueheart0/color-picker-core": path.join(root, "packages/core/src/index.ts"),
-          "@blueheart0/color-picker-svelte": path.join(root, "packages/svelte/src/lib/index.ts"),
+          "@blueheartsworkshop/color-picker-core/styles.css": path.join(root, "packages/core/src/styles.css"),
+          "@blueheartsworkshop/color-picker-core": path.join(root, "packages/core/src/index.ts"),
+          "@blueheartsworkshop/color-picker-svelte": path.join(root, "packages/svelte/src/lib/index.ts"),
         },
       },
     }),

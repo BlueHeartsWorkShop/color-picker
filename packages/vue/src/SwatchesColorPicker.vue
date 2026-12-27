@@ -13,7 +13,7 @@ import {
   SWATCH_GROUPS,
   type SwatchGroup,
   toSafeCssColor,
-} from "@blueheart0/color-picker-core";
+} from "@blueheartsworkshop/color-picker-core";
 import { computed } from "vue";
 import { useColorController } from "./useColorController";
 

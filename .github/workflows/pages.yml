@@ -1,5 +1,5 @@
 # Publishes the site and the three Storybooks (React, Vue, Svelte) to GitHub Pages:
-# https://blueheart0.github.io/color-picker/ and .../storybook/{react,vue,svelte}/.
+# https://blueheartsworkshop.github.io/color-picker/ and .../storybook/{react,vue,svelte}/.
 #
 # Runs on every push to main that changes the site, the Storybooks or the library, and by hand
 # (Actions → Pages → Run workflow). Needs Settings → Pages → Source: "GitHub Actions".

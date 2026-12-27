@@ -10,11 +10,13 @@ import {
   computePopoverPosition,
   getLabels,
   getLocaleDirection,
+  getPopoverAnchorStyles,
   type PopoverAlign,
   type PopoverSide,
   type SwatchGroup,
+  supportsCssAnchorPositioning,
   toSafeCssColor,
-} from "@blueheart0/color-picker-core";
+} from "@blueheartsworkshop/color-picker-core";
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import ChromeColorPicker from "./ChromeColorPicker.vue";
 import CircleColorPicker from "./CircleColorPicker.vue";
@@ -48,6 +50,8 @@ const props = withDefaults(
     dir?: ColorPickerDirection;
     labels?: Partial<ColorPickerLabels>;
     contrastAgainst?: string;
+    sideOffset?: number;
+    collisionPadding?: number;
   }>(),
   {
     modelValue: undefined,
@@ -69,6 +73,8 @@ const props = withDefaults(
     dir: undefined,
     labels: undefined,
     contrastAgainst: undefined,
+    sideOffset: undefined,
+    collisionPadding: undefined,
   },
 );
 
@@ -81,6 +87,18 @@ const emit = defineEmits<{
 }>();
 
 const dialogId = useDialogId("cp-popover");
+const anchorName = `--cp-anchor-${(dialogId.value ?? "cp-popover").replace(/[^a-zA-Z0-9_-]/g, "")}`;
+const useAnchorPositioning = ref(supportsCssAnchorPositioning());
+const anchorStyles = computed(() =>
+  useAnchorPositioning.value
+    ? getPopoverAnchorStyles(anchorName, {
+        side: props.side,
+        align: props.align,
+        sideOffset: props.sideOffset,
+        collisionPadding: props.collisionPadding,
+      })
+    : undefined,
+);
 const innerValue = ref(props.defaultValue);
 const innerOpen = ref(props.defaultOpen);
 const coords = ref<{ top: number; left: number; side: PopoverSide }>({
@@ -132,6 +150,7 @@ function handleRecentColors(next: string[]) {
 }
 
 function updatePosition() {
+  if (useAnchorPositioning.value) return;
   const triggerEl = triggerRef.value;
   const panelEl = panelRef.value;
   if (!triggerEl || !panelEl) return;
@@ -141,7 +160,13 @@ function updatePosition() {
     triggerEl.getBoundingClientRect(),
     { width: panelEl.offsetWidth || 256, height: panelEl.offsetHeight || 280 },
     { width: window.innerWidth, height: window.innerHeight },
-    { side: props.side, align: props.align, dir: effectiveDir },
+    {
+      side: props.side,
+      align: props.align,
+      dir: effectiveDir,
+      sideOffset: props.sideOffset,
+      collisionPadding: props.collisionPadding,
+    },
   );
 }
 
@@ -167,22 +192,45 @@ function onKeyDown(e: KeyboardEvent) {
 }
 
 let listenersAttached = false;
+let positionListenersAttached = false;
+let resizeObserver: ResizeObserver | undefined;
 function attachListeners() {
-  if (listenersAttached) return;
-  listenersAttached = true;
-  window.addEventListener("pointerdown", onPointerDown, true);
-  window.addEventListener("keydown", onKeyDown);
-  window.addEventListener("resize", updatePosition);
-  window.addEventListener("scroll", updatePosition, true);
+  if (!listenersAttached) {
+    listenersAttached = true;
+    window.addEventListener("pointerdown", onPointerDown, true);
+    window.addEventListener("keydown", onKeyDown);
+  }
+  if (!useAnchorPositioning.value && !positionListenersAttached) {
+    positionListenersAttached = true;
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+    if (typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver(() => updatePosition());
+      if (triggerRef.value) resizeObserver.observe(triggerRef.value);
+      if (panelRef.value) resizeObserver.observe(panelRef.value);
+    }
+  } else if (useAnchorPositioning.value && positionListenersAttached) {
+    positionListenersAttached = false;
+    window.removeEventListener("resize", updatePosition);
+    window.removeEventListener("scroll", updatePosition, true);
+    resizeObserver?.disconnect();
+    resizeObserver = undefined;
+  }
 }
 
 function detachListeners() {
-  if (!listenersAttached) return;
-  listenersAttached = false;
-  window.removeEventListener("pointerdown", onPointerDown, true);
-  window.removeEventListener("keydown", onKeyDown);
-  window.removeEventListener("resize", updatePosition);
-  window.removeEventListener("scroll", updatePosition, true);
+  if (listenersAttached) {
+    listenersAttached = false;
+    window.removeEventListener("pointerdown", onPointerDown, true);
+    window.removeEventListener("keydown", onKeyDown);
+  }
+  if (positionListenersAttached) {
+    positionListenersAttached = false;
+    window.removeEventListener("resize", updatePosition);
+    window.removeEventListener("scroll", updatePosition, true);
+    resizeObserver?.disconnect();
+    resizeObserver = undefined;
+  }
 }
 
 function hidePanelPopover(el: HTMLDivElement | undefined) {
@@ -226,6 +274,7 @@ watch(
       closeCleanup = () => panelEl.removeEventListener("animationend", onAnimationEnd);
       return;
     }
+    useAnchorPositioning.value = supportsCssAnchorPositioning();
     cancelClose();
     rendered.value = true;
     await nextTick();
@@ -239,7 +288,7 @@ watch(
         // Already open.
       }
     }
-    updatePosition();
+    if (!useAnchorPositioning.value) updatePosition();
     if (panelEl) {
       const firstFocusable = panelEl.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
       (firstFocusable ?? panelEl).focus();
@@ -252,8 +301,8 @@ watch(
   { immediate: true },
 );
 
-watch([() => props.side, () => props.align, resolvedDir], () => {
-  if (isOpen.value) updatePosition();
+watch([() => props.side, () => props.align, () => props.sideOffset, () => props.collisionPadding, resolvedDir], () => {
+  if (isOpen.value && !useAnchorPositioning.value) updatePosition();
 });
 
 onBeforeUnmount(() => {
@@ -269,12 +318,14 @@ onBeforeUnmount(() => {
       ref="triggerRef"
       type="button"
       data-slot="popover-trigger"
+      :data-anchor-trigger="useAnchorPositioning ? 'true' : undefined"
       aria-haspopup="dialog"
       :aria-expanded="isOpen"
       :aria-controls="isOpen ? dialogId : undefined"
       :aria-label="`${resolvedLabel}: ${currentValue}`"
       :disabled="disabled"
       class="cp-popover-trigger"
+      :style="anchorStyles?.triggerStyle"
       @click="setOpen(!isOpen)"
     >
       <span class="cp-popover-trigger-swatch">
@@ -306,10 +357,11 @@ onBeforeUnmount(() => {
       :dir="resolvedDir"
       :aria-label="resolvedLabel"
       data-slot="popover-content"
-      :data-side="coords.side"
+      :data-side="useAnchorPositioning ? side : coords.side"
+      :data-anchor-positioned="useAnchorPositioning ? 'true' : undefined"
       :data-closing="closing ? 'true' : undefined"
       class="cp-popover-content"
-      :style="{ top: `${coords.top}px`, left: `${coords.left}px` }"
+      :style="useAnchorPositioning ? anchorStyles?.contentStyle : { top: `${coords.top}px`, left: `${coords.left}px` }"
     >
       <slot>
         <ChromeColorPicker

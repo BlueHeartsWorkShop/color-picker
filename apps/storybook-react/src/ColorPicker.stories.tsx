@@ -5,21 +5,24 @@ import {
   ColorController,
   ColorInput,
   ColorPicker,
+  ColorPickerChannelSlider,
   type ColorPickerDirection,
   type ColorPickerLocale,
   ColorPickerPopover,
+  ColorPickerRoot,
   type ColorPickerTheme,
   ColorSwatch,
   CompactColorPicker,
   ContrastBadge,
+  GradientColorPicker,
   getLocaleDirection,
   HueSlider,
   SliderColorPicker,
   SwatchesColorPicker,
   WheelColorPicker,
-} from "@blueheart0/color-picker-react";
+} from "@blueheartsworkshop/color-picker-react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import "@blueheart0/color-picker-core/styles.css";
+import "@blueheartsworkshop/color-picker-core/styles.css";
 import { useEffect, useMemo, useState } from "react";
 
 const meta = {
@@ -42,13 +45,14 @@ const meta = {
     onRecentColorsChange: { action: "recent", description: "Called with the updated recent list after a commit." },
     outputFormat: {
       control: "select",
-      options: ["hex", "rgb", "hsl", "oklch"],
+      options: ["hex", "rgb", "hsl", "oklch", "p3"],
       description: "Format passed to `onChange` / `onChangeEnd` / hidden input.",
     },
     locale: {
       control: "inline-radio",
-      options: ["en", "ko", "ja", "zh", "ar"] satisfies ColorPickerLocale[],
-      description: "Built-in ARIA labels & screen-reader color descriptions (EN/KO/JA/ZH/AR; AR auto-enables RTL).",
+      options: ["en", "ko", "ja", "zh", "ar", "es", "fr", "de", "pt"] satisfies ColorPickerLocale[],
+      description:
+        "Built-in ARIA labels & screen-reader color descriptions (EN/KO/JA/ZH/AR/ES/FR/DE/PT; AR auto-enables RTL).",
     },
     dir: {
       control: "inline-radio",
@@ -407,6 +411,201 @@ export const RtlPopoverAndInput: Story = {
           <ColorPickerPopover value={color} onChange={setColor} locale="ar" variant="chrome" enableAlpha />
           <ColorPickerPopover value={color} onChange={setColor} locale="ar" dir="ltr" variant="wheel" enableAlpha />
         </div>
+      </div>
+    );
+  },
+};
+
+const GRADIENT_PRESETS = [
+  { label: "Linear", css: "linear-gradient(90deg, #336699 0%, #7C3AED 50%, #10B981 100%)" },
+  { label: "Radial", css: "radial-gradient(circle, #F59E0B 0%, #EC4899 55%, #3B82F6 100%)" },
+  { label: "Conic", css: "conic-gradient(from 0deg, #EF4444 0%, #F59E0B 25%, #10B981 50%, #3B82F6 75%, #EF4444 100%)" },
+] as const;
+
+export const Gradient: Story = {
+  render: (args) => {
+    const [gradient, setGradient] = useState<string>(GRADIENT_PRESETS[0].css);
+    return (
+      <div className="space-y-3">
+        <div className="flex flex-wrap gap-2">
+          {GRADIENT_PRESETS.map((preset) => (
+            <button
+              key={preset.label}
+              type="button"
+              className="rounded border px-2.5 py-1 text-xs font-medium hover:bg-muted"
+              onClick={() => setGradient(preset.css)}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+        <GradientColorPicker
+          value={gradient}
+          onChange={setGradient}
+          enableAlpha={args.enableAlpha ?? true}
+          disabled={args.disabled}
+          theme={args.theme}
+          locale={args.locale}
+          dir={args.dir}
+        />
+        <p className="max-w-sm break-all font-mono text-xs text-muted-foreground">{gradient}</p>
+      </div>
+    );
+  },
+};
+
+const COMPOUND_CHANNELS = ["hue", "alpha", "lightness", "chroma", "red", "green", "blue"] as const;
+
+export const CompoundUnstyled: Story = {
+  render: (args) => {
+    const [styledColor, setStyledColor] = useState("#6366F1CC");
+    const [headlessColor, setHeadlessColor] = useState("#10B981CC");
+    return (
+      <div className="flex flex-wrap items-start gap-6">
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-muted-foreground">Styled Compound Root</p>
+          <ColorPickerRoot
+            value={styledColor}
+            onChange={setStyledColor}
+            enableAlpha
+            disabled={args.disabled}
+            theme={args.theme}
+            locale={args.locale}
+            dir={args.dir}
+          >
+            <div className="space-y-2">
+              {COMPOUND_CHANNELS.map((channel) => (
+                <div key={channel} className="block space-y-1 text-xs">
+                  <span className="capitalize text-muted-foreground">{channel}</span>
+                  <ColorPickerChannelSlider channel={channel} />
+                </div>
+              ))}
+              <div className="text-center font-mono text-xs">{styledColor}</div>
+            </div>
+          </ColorPickerRoot>
+        </div>
+
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-muted-foreground">Headless (unstyled)</p>
+          <ColorPickerRoot
+            value={headlessColor}
+            onChange={setHeadlessColor}
+            enableAlpha
+            unstyled
+            disabled={args.disabled}
+            theme={args.theme}
+            locale={args.locale}
+            dir={args.dir}
+            className="w-64 space-y-2 rounded-lg border border-dashed p-3"
+          >
+            <div className="flex items-center gap-2">
+              <span className="h-5 w-5 rounded border" style={{ backgroundColor: headlessColor }} />
+              <span className="font-mono text-xs">{headlessColor}</span>
+            </div>
+            {COMPOUND_CHANNELS.map((channel) => (
+              <div key={channel} className="flex items-center justify-between gap-2 text-xs">
+                <span className="w-16 capitalize text-muted-foreground">{channel}</span>
+                <ColorPickerChannelSlider channel={channel} className="w-full accent-slate-700" />
+              </div>
+            ))}
+          </ColorPickerRoot>
+        </div>
+      </div>
+    );
+  },
+};
+
+export const ContrastTools: Story = {
+  render: (args) => {
+    const [color, setColor] = useState("#60A5FA");
+    const controller = useMemo(() => new ColorController("#60A5FA"), []);
+    const [snap, setSnap] = useState(controller.snapshot);
+    useEffect(() => controller.subscribe(setSnap), [controller]);
+    useEffect(() => {
+      if (color.toUpperCase() !== controller.snapshot.hex.toUpperCase()) controller.setColor(color);
+    }, [color, controller]);
+
+    return (
+      <div className="flex flex-wrap items-start gap-6">
+        <div className="space-y-3">
+          <ColorPicker
+            value={color}
+            onChange={setColor}
+            compareColor="#336699"
+            contrastAgainst="#FFFFFF"
+            showContrastCurve
+            contrastAlgorithm="apca"
+            theme={args.theme}
+            locale={args.locale}
+            dir={args.dir}
+          />
+          <div className="flex flex-wrap gap-2">
+            <ContrastBadge
+              foreground={color}
+              background="#FFFFFF"
+              algorithm="wcag"
+              locale={args.locale}
+              dir={args.dir}
+              onAutoFix={setColor}
+            />
+            <ContrastBadge
+              foreground={color}
+              background="#FFFFFF"
+              algorithm="apca"
+              locale={args.locale}
+              dir={args.dir}
+              onAutoFix={setColor}
+            />
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-muted-foreground">ColorArea AA/AAA contours vs #FFFFFF</p>
+          <div className="cp-root" data-theme={args.theme ?? "neutral"}>
+            <ColorArea
+              hsva={snap.hsva}
+              hex={snap.hex}
+              contrastAgainst="#FFFFFF"
+              showContrastCurve
+              disabled={args.disabled}
+              locale={args.locale}
+              onChange={(s, v) => {
+                controller.setSV(s, v);
+                setColor(controller.snapshot.hex);
+              }}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  },
+};
+
+export const EuropeanLocales: Story = {
+  render: () => {
+    const [es, setEs] = useState("#DC2626");
+    const [fr, setFr] = useState("#2563EB");
+    const [de, setDe] = useState("#16A34A");
+    const [pt, setPt] = useState("#D97706");
+    return (
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {[
+          { locale: "es" as const, label: "Español (es)", value: es, setValue: setEs },
+          { locale: "fr" as const, label: "Français (fr)", value: fr, setValue: setFr },
+          { locale: "de" as const, label: "Deutsch (de)", value: de, setValue: setDe },
+          { locale: "pt" as const, label: "Português (pt)", value: pt, setValue: setPt },
+        ].map((item) => (
+          <div key={item.locale} className="space-y-1.5">
+            <p className="text-xs font-medium text-muted-foreground">{item.label}</p>
+            <ColorPicker
+              value={item.value}
+              onChange={item.setValue}
+              locale={item.locale}
+              enableAlpha
+              contrastAgainst="#FFFFFF"
+            />
+          </div>
+        ))}
       </div>
     );
   },

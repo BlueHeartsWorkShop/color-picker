@@ -13,13 +13,12 @@ import {
   getLocaleDirection,
   isEyeDropperSupported,
   pickWithEyeDropper,
-  pointToSV,
   pushRecentColor,
   stepChannelFromKey,
-  stepSVFromKey,
   toSafeCssColor,
-} from "@blueheart0/color-picker-core";
+} from "@blueheartsworkshop/color-picker-core";
 import { createEventDispatcher, onDestroy, onMount } from "svelte";
+import ColorArea from "./ColorArea.svelte";
 import ContrastBadge from "./ContrastBadge.svelte";
 
 export let value = "#FF0000";
@@ -32,6 +31,9 @@ export let locale: ColorPickerLocale = "en";
 export let dir: ColorPickerDirection | undefined = undefined;
 export let labels: Partial<ColorPickerLabels> | undefined = undefined;
 export let contrastAgainst: string | undefined = undefined;
+export let showContrastCurve = false;
+export let contrastAlgorithm: "wcag" | "apca" = "wcag";
+export let compareColor: string | undefined = undefined;
 export let name: string | undefined = undefined;
 export let onChangeEnd: ((value: string, snapshot?: ColorSnapshot) => void) | undefined = undefined;
 let className = "";
@@ -46,14 +48,11 @@ const dispatch = createEventDispatcher<{
 const controller = new ColorController(value);
 let snap: ColorSnapshot = controller.snapshot;
 let hexInput = "";
-let area: HTMLDivElement;
 let eyeDropper = false;
-let dragging = false;
 let hexFocused = false;
 
 $: text = getLabels(locale, labels);
 $: resolvedDir = dir ?? (getLocaleDirection(locale) === "rtl" ? "rtl" : undefined);
-$: valueText = text.describeColor(snap.hsva);
 
 const out = (s: ColorSnapshot) => formatSnapshot(s, outputFormat, enableAlpha);
 let emitted = out(snap);
@@ -72,7 +71,6 @@ $: if (!hexFocused) hexInput = enableAlpha ? snap.hexa : snap.hex;
 
 $: hsva = snap.hsva;
 $: rgba = snap.rgba;
-$: areaBg = `linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(${hsva.h} 100% 50%))`;
 $: alphaBg = `linear-gradient(var(--cp-gradient-dir, to right),transparent,rgb(${rgba.r} ${rgba.g} ${rgba.b}))`;
 
 const channels = ["r", "g", "b"] as const;
@@ -89,43 +87,9 @@ function commit() {
   dispatch("changeEnd", emitted);
   recentColors = pushRecentColor(recentColors, controller.snapshot.hex);
 }
-function moveTo(e: PointerEvent) {
-  if (!area) return;
-  const { s, v } = pointToSV(e.clientX, e.clientY, area.getBoundingClientRect());
-  controller.setSV(s, v);
+function onArea(e: CustomEvent<{ s: number; v: number }>) {
+  controller.setSV(e.detail.s, e.detail.v);
   push();
-}
-function onDown(e: PointerEvent) {
-  if (disabled) return;
-  dragging = true;
-  const el = e.currentTarget as HTMLElement;
-  if (typeof el.setPointerCapture === "function") {
-    try {
-      el.setPointerCapture(e.pointerId);
-    } catch {
-      // Synthetic or unsupported pointer capture.
-    }
-  }
-  moveTo(e);
-}
-function onMove(e: PointerEvent) {
-  if (dragging && !disabled) moveTo(e);
-}
-function onUp() {
-  if (!dragging) return;
-  dragging = false;
-  commit();
-}
-function cancelDrag() {
-  dragging = false;
-}
-function onKey(e: KeyboardEvent) {
-  if (disabled) return;
-  const next = stepSVFromKey(e.key, hsva, e.shiftKey);
-  if (!next) return;
-  e.preventDefault();
-  controller.setSV(next.s, next.v);
-  commit();
 }
 function onHue(e: Event) {
   controller.setHue(Number((e.target as HTMLInputElement).value));
@@ -193,6 +157,15 @@ async function pick() {
   const picked = await pickWithEyeDropper();
   if (picked && controller.setColor(picked)) commit();
 }
+function restoreCompare() {
+  if (compareColor && controller.setColor(compareColor)) commit();
+}
+function applyFix(hex: string) {
+  const { a } = controller.snapshot.hsva;
+  if (!controller.setColor(hex)) return;
+  controller.setAlpha(a);
+  commit();
+}
 function useRecent(c: string) {
   controller.setColor(c);
   commit();
@@ -211,36 +184,17 @@ function useRecent(c: string) {
     <input type="hidden" {name} value={emitted} />
   {/if}
 
-  <!-- svelte-ignore a11y-no-noninteractive-tabindex -->
-  <div
-    bind:this={area}
-    data-slot="area"
-    data-dragging={dragging ? "true" : undefined}
-    role="slider"
-    aria-label={text.colorArea}
-    aria-valuemin="0"
-    aria-valuemax="100"
-    aria-valuenow={Math.round(hsva.v * 100)}
-    aria-valuetext={valueText}
-    aria-disabled={disabled || undefined}
-    tabindex={disabled ? -1 : 0}
-    class="cp-area"
-    style:background-image={areaBg}
-    on:pointerdown={onDown}
-    on:pointermove={onMove}
-    on:pointerup={onUp}
-    on:pointercancel={cancelDrag}
-    on:lostpointercapture={cancelDrag}
-    on:keydown={onKey}
-  >
-    <span
-      data-slot="sv-thumb"
-      class="cp-sv-thumb"
-      style:left="{hsva.s * 100}%"
-      style:top="{(1 - hsva.v) * 100}%"
-      style:background-color={toSafeCssColor(snap.hex)}
-    />
-  </div>
+  <ColorArea
+    {hsva}
+    hex={snap.hex}
+    {disabled}
+    {locale}
+    {labels}
+    {contrastAgainst}
+    {showContrastCurve}
+    on:change={onArea}
+    on:commit={commit}
+  />
 
   <input
     type="range"
@@ -303,9 +257,29 @@ function useRecent(c: string) {
         </svg>
       </button>
     {/if}
-    <span data-slot="swatch" class="cp-swatch">
-      <span class="cp-swatch-fill" style:background-color={toSafeCssColor(snap.rgbString)} />
-    </span>
+    {#if compareColor}
+      <span
+        data-slot="compare-swatch"
+        class="cp-compare-swatch"
+        style="display: inline-flex; flex: none; width: 3.5rem; height: 2rem; overflow: hidden"
+      >
+        <button
+          type="button"
+          data-slot="compare-before"
+          title={compareColor}
+          aria-label={text.selectColor(compareColor)}
+          {disabled}
+          style="flex: 1; padding: 0; border: 0; cursor: pointer"
+          style:background-color={toSafeCssColor(compareColor)}
+          on:click={restoreCompare}
+        />
+        <span data-slot="compare-after" style="flex: 1" style:background-color={toSafeCssColor(snap.rgbString)} />
+      </span>
+    {:else}
+      <span data-slot="swatch" class="cp-swatch">
+        <span class="cp-swatch-fill" style:background-color={toSafeCssColor(snap.rgbString)} />
+      </span>
+    {/if}
     <input
       data-slot="hex-input"
       aria-label={text.hexValue}
@@ -360,7 +334,14 @@ function useRecent(c: string) {
   </div>
 
   {#if contrastAgainst}
-    <ContrastBadge foreground={snap.hex} background={contrastAgainst} {locale} {labels} />
+    <ContrastBadge
+      foreground={snap.hex}
+      background={contrastAgainst}
+      algorithm={contrastAlgorithm}
+      onAutoFix={disabled ? undefined : applyFix}
+      {locale}
+      {labels}
+    />
   {/if}
 
   {#if recentColors.length}

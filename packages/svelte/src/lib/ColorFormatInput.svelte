@@ -7,7 +7,7 @@ import {
   clamp,
   getLabels,
   stepChannelFromKey,
-} from "@blueheart0/color-picker-core";
+} from "@blueheartsworkshop/color-picker-core";
 import { createEventDispatcher } from "svelte";
 
 export let snapshot: ColorSnapshot;

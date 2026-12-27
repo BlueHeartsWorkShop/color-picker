@@ -5,8 +5,20 @@
 어느 패키지에서든 자체 완결형 스타일시트를 한 번 import 하세요:
 
 ```ts
-import "@blueheart0/color-picker-react/styles.css"; // 또는 -core / -vue / -svelte
+import "@blueheartsworkshop/color-picker-react/styles.css"; // 또는 -core / -vue / -svelte / -wc
 ```
+
+모든 규칙은 `@layer color-picker` 안에 정의되어 있으므로, Tailwind CSS v4나 커스텀 캐스케이드 레이어를 사용하는 앱에서 명시도 충돌 없이 쉽게 재정의할 수 있습니다.
+
+## 다크 모드 활성화
+
+다크 토큰은 다음 3가지 선택자 중 어느 것으로든 자동 활성화됩니다:
+
+1. `.dark` 클래스 (Tailwind / shadcn/ui 규약): 상위 요소 또는 `.cp-root` 자체에 `.dark` 지정.
+2. `[data-theme="dark"]` 속성: 상위 요소 또는 `.cp-root` 자체에 지정.
+3. `@media (prefers-color-scheme: dark)`: `:root`에 `.light`나 `[data-theme="light"]`가 없을 때 OS 다크 모드 자동 추종.
+
+모든 내장 액센트 테마(`neutral`, `ocean`, `emerald`, `amber`, `rose`)가 위 3가지 다크 모드 방식 모두에 맞춰 자동으로 조정됩니다.
 
 ## CSS 커스텀 프로퍼티
 
@@ -29,8 +41,15 @@ import "@blueheart0/color-picker-react/styles.css"; // 또는 -core / -vue / -sv
 | `--cp-duration-fast`   | `120ms`                                         | —                      |
 | `--cp-duration-normal` | `180ms`                                         | —                      |
 | `--cp-ease-out`        | `cubic-bezier(0.16, 1, 0.3, 1)`                 | —                      |
+| `--cp-anchor-name`     | — (런타임 동적 설정)                            | —                      |
+| `--cp-position-area`   | `block-end span-inline-end`                     | —                      |
+| `--cp-side-offset`     | `6px`                                           | —                      |
 
-`--cp-bg`, `--cp-fg`, `--cp-input-bg`, `--cp-input-fg`, `--cp-muted-fg`, `--cp-accent`, `--cp-border`, `--cp-input-border`, `--cp-ring`, `--cp-radius` 변수는 shadcn/ui 토큰이 있으면 자동으로 이어받고, 없으면 라이트/다크(`.dark`) 기본값으로 폴백합니다.
+`--cp-bg`, `--cp-fg`, `--cp-input-bg`, `--cp-input-fg`, `--cp-muted-fg`, `--cp-accent`, `--cp-border`, `--cp-input-border`, `--cp-ring`, `--cp-radius` 변수는 shadcn/ui 토큰이 있으면 자동으로 이어받고, 없으면 라이트/다크(`.dark`, `[data-theme="dark"]`, `prefers-color-scheme: dark`) 기본값으로 폴백합니다.
+
+## CSS Anchor Positioning
+
+`@supports (position-area: block-end)`를 지원하는 브라우저에서는 `ColorPickerPopover`가 트리거(`[data-anchor-trigger="true"]`)와 패널(`.cp-popover-content[data-anchor-positioned="true"]`)을 논리 속성 기반 네이티브 CSS Anchor Positioning(`anchor-name`, `position-anchor`, `position-area`, `position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline`)으로 연결합니다. 미지원 브라우저에서는 `ResizeObserver`를 갖춘 JS `top`/`left` 배치로 자동 폴백합니다.
 
 ## 모션 및 동작 줄이기 (`prefers-reduced-motion`)
 
@@ -47,8 +66,10 @@ import "@blueheart0/color-picker-react/styles.css"; // 또는 -core / -vue / -sv
 
 ## RTL 및 양방향(BiDi) 동작
 
-`locale="ar"`를 지정하면 컴포넌트 루트에 `dir="rtl"`이 자동 적용됩니다(`dir="ltr"` / `dir="rtl"`로 명시적 재정의 가능). `[dir="rtl"]` 하위에서는 Hue/Alpha 슬라이더 트랙 그라디언트가 `--cp-gradient-dir: to left`를 상속해 네이티브 RTL `<input type="range">` 방향과 일치하며, 색상 코드(`#HEX`, `rgb(...)`, `hsl(...)`, `oklch(...)`), 숫자 채널, 대비율, 2D 채도/명도 보드 및 색상환 좌표는 LTR로 BiDi 격리됩니다.
+`locale="ar"`를 지정하면 컴포넌트 루트에 `dir="rtl"`이 자동 적용됩니다(`dir="ltr"` / `dir="rtl"`로 명시적 재정의 가능). `[dir="rtl"]` 하위에서는 Hue/Alpha 슬라이더 트랙 그라디언트가 `--cp-gradient-dir: to left`를 상속해 네이티브 RTL `<input type="range">` 방향과 일치하며, 색상 코드(`#HEX`, `rgb(...)`, `hsl(...)`, `oklch(...)`, `color(display-p3 ...)`), 숫자 채널, 대비율, 2D 채도/명도 보드 및 색상환 좌표는 LTR로 BiDi 격리됩니다.
 
 ## 공개 `[data-slot]` 선택자
 
-`color-picker`, `chrome-color-picker`, `wheel-color-picker`, `compact-color-picker`, `circle-color-picker`, `swatches-color-picker`, `slider-color-picker`, `popover-trigger`, `popover-content`, `color-input`, `color-input-trigger`, `color-input-field`, `color-input-copy`, `color-input-clear`, `area`, `sv-thumb`, `color-wheel`, `wheel-ring`, `wheel-thumb`, `hue-slider`, `alpha-slider`, `hex-row`, `eyedropper`, `swatch`, `hex-input`, `format-bar`, `format-toggle`, `channels`, `channel-r`, `channel-g`, `channel-b`, `channel-h`, `channel-s`, `channel-l`, `channel-a`, `channel-oklch-l`, `channel-oklch-c`, `channel-oklch-h`, `recent`, `recent-swatch`, `swatch-grid`, `swatch-item`, `shade-swatch`, `strip-swatch`, `contrast-badge`.
+`color-picker`, `color-picker-root`, `chrome-color-picker`, `wheel-color-picker`, `compact-color-picker`, `circle-color-picker`, `swatches-color-picker`, `slider-color-picker`, `gradient-color-picker`, `gradient-preview`, `gradient-bar`, `gradient-stop`, `gradient-controls`, `gradient-angle`, `gradient-remove`, `gradient-type-*`, `popover-trigger`, `popover-content`, `color-input`, `color-input-trigger`, `color-input-field`, `color-input-copy`, `color-input-clear`, `area`, `sv-thumb`, `color-wheel`, `wheel-ring`, `wheel-thumb`, `hue-slider`, `alpha-slider`, `channel-slider`, `hex-row`, `eyedropper`, `swatch`, `compare-swatch`, `compare-before`, `compare-after`, `hex-input`, `format-bar`, `format-toggle`, `channels`, `channel-r`, `channel-g`, `channel-b`, `channel-h`, `channel-s`, `channel-l`, `channel-a`, `channel-oklch-l`, `channel-oklch-c`, `channel-oklch-h`, `recent`, `recent-swatch`, `swatch-grid`, `swatch-item`, `shade-swatch`, `strip-swatch`, `contrast-badge`, `contrast-level`.
+
+`@blueheartsworkshop/color-picker-wc`의 Shadow DOM 스타일링 훅은 [`packages/wc/README.md`](../packages/wc/README.md)의 `::part(...)` 목록을 참고하세요.

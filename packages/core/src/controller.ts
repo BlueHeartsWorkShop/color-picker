@@ -1,6 +1,8 @@
 import {
   type ColorFormat,
   clamp,
+  type DisplayP3a,
+  formatDisplayP3,
   formatHsl,
   formatOklch,
   formatRgb,
@@ -9,43 +11,55 @@ import {
   hslToHsv,
   hsvToHsl,
   hsvToRgb,
+  isInSrgbGamut,
   type Oklcha,
+  oklchToDisplayP3,
   oklchToRgb,
   parseColor,
+  parseColorToOklch,
   type Rgba,
   rgbaToHex,
   rgbToHsv,
   rgbToOklch,
 } from "./convert";
 
+const WIDE_FORMAT_RE = /^\s*(?:color\(\s*display-p3|oklch\()/i;
+
 export interface ColorSnapshot {
   hsva: Hsva;
   rgba: Rgba;
   hsla: Hsla;
   oklcha: Oklcha;
+  p3: DisplayP3a;
   hex: string;
   hexa: string;
   rgbString: string;
   hslString: string;
   oklchString: string;
+  p3String: string;
+  inSrgbGamut: boolean;
 }
 
 export type ColorListener = (snapshot: ColorSnapshot) => void;
 
-export function snapshotFrom(hsva: Hsva): ColorSnapshot {
+export function snapshotFrom(hsva: Hsva, wideOklch?: Oklcha): ColorSnapshot {
   const rgba = hsvToRgb(hsva);
   const hsla = hsvToHsl(hsva);
-  const oklcha = rgbToOklch(rgba, hsva.h);
+  const oklcha = wideOklch ? { ...wideOklch } : rgbToOklch(rgba, hsva.h);
+  const p3 = oklchToDisplayP3(oklcha);
   return {
     hsva,
     rgba,
     hsla,
     oklcha,
+    p3,
     hex: rgbaToHex(rgba),
     hexa: rgbaToHex(rgba, true),
     rgbString: formatRgb(rgba),
     hslString: formatHsl(hsla),
     oklchString: formatOklch(oklcha),
+    p3String: formatDisplayP3(p3),
+    inSrgbGamut: isInSrgbGamut(oklcha),
   };
 }
 
@@ -58,6 +72,8 @@ export function formatSnapshot(snapshot: ColorSnapshot, format: ColorFormat = "h
       return snapshot.hslString;
     case "oklch":
       return snapshot.oklchString;
+    case "p3":
+      return snapshot.p3String;
     default:
       return enableAlpha ? snapshot.hexa : snapshot.hex;
   }
@@ -166,18 +182,25 @@ export function stepSVFromKey(key: string, hsva: Hsva, shiftKey = false): { s: n
 /** Framework-agnostic color state. Each framework wrapper just subscribes to it. */
 export class ColorController {
   private hsva: Hsva;
+  private wideOklch: Oklcha | null = null;
   private listeners = new Set<ColorListener>();
   private notifying = false;
   private pendingNotify = false;
   private static MAX_REENTRANT_FLUSHES = 8;
 
   constructor(initial: string = "#FF0000") {
-    const rgba = parseColor(initial) ?? { r: 255, g: 0, b: 0, a: 1 };
-    this.hsva = rgbToHsv(rgba);
+    const oklch = parseColorToOklch(initial);
+    if (oklch && (!isInSrgbGamut(oklch) || WIDE_FORMAT_RE.test(initial))) {
+      this.wideOklch = oklch;
+      this.hsva = rgbToHsv(oklchToRgb(oklch));
+    } else {
+      const rgba = parseColor(initial) ?? { r: 255, g: 0, b: 0, a: 1 };
+      this.hsva = rgbToHsv(rgba);
+    }
   }
 
   get snapshot(): ColorSnapshot {
-    return snapshotFrom(this.hsva);
+    return snapshotFrom(this.hsva, this.wideOklch ?? undefined);
   }
 
   subscribe(listener: ColorListener): () => void {
@@ -186,8 +209,9 @@ export class ColorController {
     return () => this.listeners.delete(listener);
   }
 
-  private commit(next: Hsva) {
+  private commit(next: Hsva, nextWideOklch: Oklcha | null = null) {
     this.hsva = next;
+    this.wideOklch = nextWideOklch;
     if (this.notifying) {
       this.pendingNotify = true;
       return;
@@ -220,7 +244,9 @@ export class ColorController {
   }
 
   setAlpha(a: number) {
-    this.commit({ ...this.hsva, a: clamp(a, 0, 1) });
+    const alpha = clamp(a, 0, 1);
+    const nextWide = this.wideOklch ? { ...this.wideOklch, a: alpha } : null;
+    this.commit({ ...this.hsva, a: alpha }, nextWide);
   }
 
   setRgb(r: number, g: number, b: number) {
@@ -240,19 +266,26 @@ export class ColorController {
   }
 
   setOklch(lPercent: number, c: number, h: number) {
-    const current = rgbToOklch(this.snapshot.rgba, this.hsva.h);
+    const current = this.wideOklch ?? rgbToOklch(this.snapshot.rgba, this.hsva.h);
     const nextL = Number.isFinite(lPercent) ? clamp(lPercent, 0, 100) / 100 : current.l;
     const nextC = Number.isFinite(c) ? clamp(c, 0, 0.4) : current.c;
     const nextH = Number.isFinite(h) ? ((h % 360) + 360) % 360 : current.h;
-    const rgba = oklchToRgb({ l: nextL, c: nextC, h: nextH, a: this.hsva.a });
-    this.commit(rgbToHsv(rgba, nextH));
+    const nextOklch: Oklcha = { l: nextL, c: nextC, h: nextH, a: this.hsva.a };
+    const rgba = oklchToRgb(nextOklch);
+    this.commit(rgbToHsv(rgba, nextH), nextOklch);
   }
 
   /** Returns false (and leaves the state untouched) when the string cannot be parsed. */
   setColor(input: string): boolean {
+    const oklch = parseColorToOklch(input, this.hsva.h);
+    if (!oklch) return false;
+    if (!isInSrgbGamut(oklch) || WIDE_FORMAT_RE.test(input)) {
+      this.commit(rgbToHsv(oklchToRgb(oklch), this.hsva.h), oklch);
+      return true;
+    }
     const rgba = parseColor(input);
     if (!rgba) return false;
-    this.commit(rgbToHsv(rgba, this.hsva.h));
+    this.commit(rgbToHsv(rgba, this.hsva.h), null);
     return true;
   }
 }

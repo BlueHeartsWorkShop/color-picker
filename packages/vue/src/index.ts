@@ -14,9 +14,9 @@ import type {
   PopoverSide,
   Rgba,
   SwatchGroup,
-} from "@blueheart0/color-picker-core";
+} from "@blueheartsworkshop/color-picker-core";
 
-export * from "@blueheart0/color-picker-core";
+export * from "@blueheartsworkshop/color-picker-core";
 export type {
   ColorFormat,
   ColorPickerDirection,
@@ -48,6 +48,40 @@ export interface ColorPickerProps {
   labels?: Partial<ColorPickerLabels>;
   contrastAgainst?: string;
   name?: string;
+  showContrastCurve?: boolean;
+  contrastAlgorithm?: "wcag" | "apca";
+  compareColor?: string;
+}
+
+export interface GradientColorPickerProps {
+  modelValue?: string;
+  defaultValue?: string;
+  enableAlpha?: boolean;
+  disabled?: boolean;
+  theme?: ColorPickerTheme;
+  locale?: ColorPickerLocale;
+  dir?: ColorPickerDirection;
+  labels?: Partial<ColorPickerLabels>;
+}
+
+export interface ColorPickerRootProps {
+  modelValue?: string;
+  defaultValue?: string;
+  enableAlpha?: boolean;
+  outputFormat?: ColorFormat;
+  disabled?: boolean;
+  theme?: ColorPickerTheme;
+  locale?: ColorPickerLocale;
+  dir?: ColorPickerDirection;
+  labels?: Partial<ColorPickerLabels>;
+  unstyled?: boolean;
+}
+
+export type ColorPickerChannel = "hue" | "alpha" | "red" | "green" | "blue" | "lightness" | "chroma";
+
+export interface ColorPickerChannelSliderProps {
+  channel: ColorPickerChannel;
+  disabled?: boolean;
 }
 
 export interface ColorAreaProps {
@@ -56,6 +90,8 @@ export interface ColorAreaProps {
   disabled?: boolean;
   locale?: ColorPickerLocale;
   labels?: Partial<ColorPickerLabels>;
+  contrastAgainst?: string;
+  showContrastCurve?: boolean;
 }
 
 export interface HueSliderProps {
@@ -87,6 +123,8 @@ export interface ContrastBadgeProps {
   locale?: ColorPickerLocale;
   dir?: ColorPickerDirection;
   labels?: Partial<ColorPickerLabels>;
+  algorithm?: "wcag" | "apca";
+  autoFix?: boolean;
 }
 
 export interface ColorSwatchProps {
@@ -211,6 +249,8 @@ export interface ColorPickerPopoverProps {
   dir?: ColorPickerDirection;
   labels?: Partial<ColorPickerLabels>;
   contrastAgainst?: string;
+  sideOffset?: number;
+  collisionPadding?: number;
 }
 
 export interface ColorInputProps {
@@ -235,6 +275,13 @@ export interface ColorInputProps {
   groups?: readonly SwatchGroup[];
   side?: PopoverSide;
   align?: PopoverAlign;
+  id?: string;
+  readOnly?: boolean;
+  required?: boolean;
+  invalid?: boolean;
+  ariaDescribedby?: string;
+  sideOffset?: number;
+  collisionPadding?: number;
 }
 
 export { default as AlphaSlider } from "./AlphaSlider.vue";
@@ -244,11 +291,15 @@ export { default as ColorArea } from "./ColorArea.vue";
 export { default as ColorFormatInput } from "./ColorFormatInput.vue";
 export { default as ColorInput } from "./ColorInput.vue";
 export { default as ColorPicker } from "./ColorPicker.vue";
+export { default as ColorPickerChannelSlider } from "./ColorPickerChannelSlider.vue";
 export { default as ColorPickerPopover } from "./ColorPickerPopover.vue";
+export { default as ColorPickerRoot } from "./ColorPickerRoot.vue";
 export { default as ColorSwatch } from "./ColorSwatch.vue";
 export { default as ColorWheel } from "./ColorWheel.vue";
 export { default as CompactColorPicker } from "./CompactColorPicker.vue";
 export { default as ContrastBadge } from "./ContrastBadge.vue";
+export { COLOR_PICKER_CONTEXT_KEY, type ColorPickerContext, useColorPickerContext } from "./context";
+export { default as GradientColorPicker } from "./GradientColorPicker.vue";
 export { default as HueSlider } from "./HueSlider.vue";
 export { default as SliderColorPicker } from "./SliderColorPicker.vue";
 export { default as SwatchesColorPicker } from "./SwatchesColorPicker.vue";

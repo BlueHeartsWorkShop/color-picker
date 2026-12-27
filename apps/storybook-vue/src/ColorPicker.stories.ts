@@ -5,19 +5,22 @@ import {
   ColorController,
   ColorInput,
   ColorPicker,
+  ColorPickerChannelSlider,
   type ColorPickerLocale,
   ColorPickerPopover,
+  ColorPickerRoot,
   ColorSwatch,
   CompactColorPicker,
   ContrastBadge,
+  GradientColorPicker,
   getLocaleDirection,
   HueSlider,
   SliderColorPicker,
   SwatchesColorPicker,
   WheelColorPicker,
-} from "@blueheart0/color-picker-vue";
+} from "@blueheartsworkshop/color-picker-vue";
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import "@blueheart0/color-picker-core/styles.css";
+import "@blueheartsworkshop/color-picker-core/styles.css";
 import { onBeforeUnmount, ref, watch } from "vue";
 
 const meta: Meta = {
@@ -36,13 +39,14 @@ const meta: Meta = {
     recentColors: { control: "object", description: "Swatches shown under the inputs (`v-model:recent-colors`)." },
     outputFormat: {
       control: "select",
-      options: ["hex", "rgb", "hsl", "oklch"],
+      options: ["hex", "rgb", "hsl", "oklch", "p3"],
       description: "Format passed to `v-model` updates and hidden input.",
     },
     locale: {
       control: "inline-radio",
-      options: ["en", "ko", "ja", "zh", "ar"],
-      description: "Built-in ARIA labels & screen-reader color descriptions (EN/KO/JA/ZH/AR; AR auto-enables RTL).",
+      options: ["en", "ko", "ja", "zh", "ar", "es", "fr", "de", "pt"],
+      description:
+        "Built-in ARIA labels & screen-reader color descriptions (EN/KO/JA/ZH/AR/ES/FR/DE/PT; AR auto-enables RTL).",
     },
     dir: {
       control: "inline-radio",
@@ -253,6 +257,206 @@ export const RtlPopoverAndInput: Story = {
       <div class="flex flex-wrap gap-3">
         <ColorPickerPopover v-model="color" locale="ar" variant="chrome" enable-alpha />
         <ColorPickerPopover v-model="color" locale="ar" dir="ltr" variant="wheel" enable-alpha />
+      </div>
+    </div>`,
+  }),
+};
+
+const GRADIENT_PRESETS = [
+  { label: "Linear", css: "linear-gradient(90deg, #336699 0%, #7C3AED 50%, #10B981 100%)" },
+  { label: "Radial", css: "radial-gradient(circle, #F59E0B 0%, #EC4899 55%, #3B82F6 100%)" },
+  { label: "Conic", css: "conic-gradient(from 0deg, #EF4444 0%, #F59E0B 25%, #10B981 50%, #3B82F6 75%, #EF4444 100%)" },
+] as const;
+
+export const Gradient: Story = {
+  render: (args) => ({
+    components: { GradientColorPicker },
+    setup: () => ({ args, presets: GRADIENT_PRESETS, gradient: ref<string>(GRADIENT_PRESETS[0].css) }),
+    template: `<div class="space-y-3">
+      <div class="flex flex-wrap gap-2">
+        <button
+          v-for="preset in presets"
+          :key="preset.label"
+          type="button"
+          class="rounded border px-2.5 py-1 text-xs font-medium hover:bg-muted"
+          @click="gradient = preset.css"
+        >
+          {{ preset.label }}
+        </button>
+      </div>
+      <GradientColorPicker
+        v-model="gradient"
+        :enable-alpha="args.enableAlpha ?? true"
+        :disabled="args.disabled"
+        :theme="args.theme"
+        :locale="args.locale"
+        :dir="args.dir"
+      />
+      <p class="max-w-sm break-all font-mono text-xs text-muted-foreground">{{ gradient }}</p>
+    </div>`,
+  }),
+};
+
+const COMPOUND_CHANNELS = ["hue", "alpha", "lightness", "chroma", "red", "green", "blue"] as const;
+
+export const CompoundUnstyled: Story = {
+  render: (args) => ({
+    components: { ColorPickerRoot, ColorPickerChannelSlider },
+    setup: () => ({
+      args,
+      channels: COMPOUND_CHANNELS,
+      styledColor: ref("#6366F1CC"),
+      headlessColor: ref("#10B981CC"),
+    }),
+    template: `<div class="flex flex-wrap items-start gap-6">
+      <div class="space-y-2">
+        <p class="text-xs font-medium text-muted-foreground">Styled Compound Root</p>
+        <ColorPickerRoot
+          v-model="styledColor"
+          enable-alpha
+          :disabled="args.disabled"
+          :theme="args.theme"
+          :locale="args.locale"
+          :dir="args.dir"
+          v-slot="{ snapshot }"
+        >
+          <div class="space-y-2">
+            <div v-for="channel in channels" :key="channel" class="block space-y-1 text-xs">
+              <span class="capitalize text-muted-foreground">{{ channel }}</span>
+              <ColorPickerChannelSlider :channel="channel" />
+            </div>
+            <div class="text-center font-mono text-xs">{{ snapshot.hex }}</div>
+          </div>
+        </ColorPickerRoot>
+      </div>
+
+      <div class="space-y-2">
+        <p class="text-xs font-medium text-muted-foreground">Headless (unstyled)</p>
+        <ColorPickerRoot
+          v-model="headlessColor"
+          enable-alpha
+          :unstyled="true"
+          :disabled="args.disabled"
+          :theme="args.theme"
+          :locale="args.locale"
+          :dir="args.dir"
+          class="w-64 space-y-2 rounded-lg border border-dashed p-3"
+          v-slot="{ snapshot }"
+        >
+          <div class="flex items-center gap-2">
+            <span class="h-5 w-5 rounded border" :style="{ backgroundColor: headlessColor }" />
+            <span class="font-mono text-xs">{{ snapshot.hex }}</span>
+          </div>
+          <div v-for="channel in channels" :key="channel" class="flex items-center justify-between gap-2 text-xs">
+            <span class="w-16 capitalize text-muted-foreground">{{ channel }}</span>
+            <ColorPickerChannelSlider :channel="channel" class="w-full accent-slate-700" />
+          </div>
+        </ColorPickerRoot>
+      </div>
+    </div>`,
+  }),
+};
+
+export const ContrastTools: Story = {
+  render: (args) => ({
+    components: { ColorArea, ColorPicker, ContrastBadge },
+    setup() {
+      const color = ref("#60A5FA");
+      const controller = new ColorController("#60A5FA");
+      const snap = ref(controller.snapshot);
+      const off = controller.subscribe((s) => {
+        snap.value = s;
+      });
+      onBeforeUnmount(off);
+      watch(color, (next) => {
+        if (next.toUpperCase() !== controller.snapshot.hex.toUpperCase()) controller.setColor(next);
+      });
+      const onAreaChange = (s: number, v: number) => {
+        controller.setSV(s, v);
+        color.value = controller.snapshot.hex;
+      };
+      const onAutoFix = (hex: string) => {
+        color.value = hex;
+      };
+      return { args, color, snap, onAreaChange, onAutoFix };
+    },
+    template: `<div class="flex flex-wrap items-start gap-6">
+      <div class="space-y-3">
+        <ColorPicker
+          v-model="color"
+          compare-color="#336699"
+          contrast-against="#FFFFFF"
+          show-contrast-curve
+          contrast-algorithm="apca"
+          :theme="args.theme"
+          :locale="args.locale"
+          :dir="args.dir"
+        />
+        <div class="flex flex-wrap gap-2">
+          <ContrastBadge
+            :foreground="color"
+            background="#FFFFFF"
+            algorithm="wcag"
+            :locale="args.locale"
+            :dir="args.dir"
+            auto-fix
+            @auto-fix="onAutoFix"
+          />
+          <ContrastBadge
+            :foreground="color"
+            background="#FFFFFF"
+            algorithm="apca"
+            :locale="args.locale"
+            :dir="args.dir"
+            auto-fix
+            @auto-fix="onAutoFix"
+          />
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <p class="text-xs font-medium text-muted-foreground">ColorArea AA/AAA contours vs #FFFFFF</p>
+        <div class="cp-root" :data-theme="args.theme ?? 'neutral'">
+          <ColorArea
+            :hsva="snap.hsva"
+            :hex="snap.hex"
+            contrast-against="#FFFFFF"
+            show-contrast-curve
+            :disabled="args.disabled"
+            :locale="args.locale"
+            @change="onAreaChange"
+          />
+        </div>
+      </div>
+    </div>`,
+  }),
+};
+
+export const EuropeanLocales: Story = {
+  render: () => ({
+    components: { ColorPicker },
+    setup: () => ({
+      es: ref("#DC2626"),
+      fr: ref("#2563EB"),
+      de: ref("#16A34A"),
+      pt: ref("#D97706"),
+    }),
+    template: `<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div class="space-y-1.5">
+        <p class="text-xs font-medium text-muted-foreground">Español (es)</p>
+        <ColorPicker v-model="es" locale="es" enable-alpha contrast-against="#FFFFFF" />
+      </div>
+      <div class="space-y-1.5">
+        <p class="text-xs font-medium text-muted-foreground">Français (fr)</p>
+        <ColorPicker v-model="fr" locale="fr" enable-alpha contrast-against="#FFFFFF" />
+      </div>
+      <div class="space-y-1.5">
+        <p class="text-xs font-medium text-muted-foreground">Deutsch (de)</p>
+        <ColorPicker v-model="de" locale="de" enable-alpha contrast-against="#FFFFFF" />
+      </div>
+      <div class="space-y-1.5">
+        <p class="text-xs font-medium text-muted-foreground">Português (pt)</p>
+        <ColorPicker v-model="pt" locale="pt" enable-alpha contrast-against="#FFFFFF" />
       </div>
     </div>`,
   }),

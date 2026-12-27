@@ -1,7 +1,16 @@
-export * from "@blueheart0/color-picker-core";
+export * from "@blueheartsworkshop/color-picker-core";
 export { ColorInput, type ColorInputProps } from "./ColorInput";
 export { ColorPicker, type ColorPickerProps, type ColorPickerTheme } from "./ColorPicker";
 export { ColorPickerPopover, type ColorPickerPopoverProps } from "./ColorPickerPopover";
+export {
+  ColorPickerChannelSlider,
+  type ColorPickerChannelSliderProps,
+  type ColorPickerContextValue,
+  ColorPickerRoot,
+  type ColorPickerRootProps,
+  useColorPickerContext,
+} from "./compound";
+export { GradientColorPicker, type GradientColorPickerProps } from "./GradientColorPicker";
 export {
   ChromeColorPicker,
   type ChromeColorPickerProps,

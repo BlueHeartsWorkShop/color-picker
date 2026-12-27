@@ -5,7 +5,11 @@ import {
   type ColorPickerLocale,
   type ColorSnapshot,
   clamp,
+  contrastCurveToSvgPath,
+  findNearestAccessibleColor,
+  getApcaReport,
   getContrastColor,
+  getContrastCurve,
   getContrastReport,
   getLabels,
   getLocaleDirection,
@@ -19,7 +23,7 @@ import {
   stepSVFromKey,
   toSafeCssColor,
   wheelHueThumbPosition,
-} from "@blueheart0/color-picker-core";
+} from "@blueheartsworkshop/color-picker-core";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "./cn";
@@ -112,6 +116,10 @@ export interface ColorAreaProps {
   onChange: (s: number, v: number) => void;
   onCommit?: () => void;
   className?: string;
+  /** Background color the contrast curves are computed against. */
+  contrastAgainst?: string;
+  /** Draws the WCAG AA (4.5) and AAA (7.0) boundaries. Requires `contrastAgainst`. */
+  showContrastCurve?: boolean;
 }
 
 export function ColorArea({
@@ -123,12 +131,21 @@ export function ColorArea({
   onChange,
   onCommit,
   className,
+  contrastAgainst,
+  showContrastCurve = false,
 }: ColorAreaProps) {
   const areaRef = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
   const [isDragging, setIsDragging] = useState(false);
   const pure = `hsl(${hsva.h} 100% 50%)`;
   const t = getLabels(locale, labels);
+  const curves =
+    showContrastCurve && contrastAgainst
+      ? {
+          aa: contrastCurveToSvgPath(getContrastCurve(hsva.h, contrastAgainst, 4.5)),
+          aaa: contrastCurveToSvgPath(getContrastCurve(hsva.h, contrastAgainst, 7)),
+        }
+      : null;
 
   const moveTo = (e: React.PointerEvent) => {
     const el = areaRef.current;
@@ -195,6 +212,35 @@ export function ColorArea({
         onCommit?.();
       }}
     >
+      {curves && (
+        <svg
+          aria-hidden="true"
+          className="cp-contrast-curve-svg"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          width="100%"
+          height="100%"
+          style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
+        >
+          <path
+            className="cp-contrast-curve cp-contrast-curve-aa"
+            d={curves.aa}
+            fill="none"
+            stroke="#FFFFFF"
+            strokeWidth="1.5"
+            vectorEffect="non-scaling-stroke"
+          />
+          <path
+            className="cp-contrast-curve cp-contrast-curve-aaa"
+            d={curves.aaa}
+            fill="none"
+            stroke="#FFFFFF"
+            strokeWidth="1.5"
+            strokeDasharray="4 3"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+      )}
       <span
         data-slot="sv-thumb"
         className="cp-sv-thumb"
@@ -421,20 +467,40 @@ export interface ContrastBadgeProps {
   dir?: ColorPickerDirection;
   labels?: Partial<ColorPickerLabels>;
   className?: string;
+  algorithm?: "wcag" | "apca";
+  /** When set, a failing pair shows a button that reports an accessible foreground. */
+  onAutoFix?: (fixedHex: string) => void;
 }
 
-export function ContrastBadge({ foreground, background, locale = "en", dir, labels, className }: ContrastBadgeProps) {
+export function ContrastBadge({
+  foreground,
+  background,
+  locale = "en",
+  dir,
+  labels,
+  className,
+  algorithm = "wcag",
+  onAutoFix,
+}: ContrastBadgeProps) {
   const report = getContrastReport(foreground, background);
-  if (!report) return null;
+  const apca = algorithm === "apca" ? getApcaReport(foreground, background) : null;
+  if (!report || (algorithm === "apca" && !apca)) return null;
   const t = getLabels(locale, labels);
   const resolvedDir = dir ?? (getLocaleDirection(locale) === "rtl" ? "rtl" : undefined);
+  // Floored so a failing value such as 59.6 is never shown as "Lc 60".
+  const score = apca ? `Lc ${Math.floor(apca.absLc)}` : `${report.ratio.toFixed(2)}:1`;
+  const level = apca ? apca.level : report.level;
+  const passes = apca ? apca.absLc >= 60 : report.aa;
+  const nearest = onAutoFix && !passes ? findNearestAccessibleColor(foreground, background, 4.5) : null;
+  // In APCA mode a pair can already meet WCAG 4.5, leaving nothing to change.
+  const fixed = nearest && !isSameColor(nearest, foreground) ? nearest : null;
   return (
     // biome-ignore lint/a11y/useSemanticElements: non-form ARIA group for contrast readout
     <div
       data-slot="contrast-badge"
       role="group"
       dir={resolvedDir}
-      aria-label={`${t.contrastLabel}: ${report.ratio}:1 (${report.level})`}
+      aria-label={`${t.contrastLabel}: ${apca ? score : `${report.ratio}:1`} (${level})`}
       className={cn("cp-contrast-badge", className)}
     >
       <span
@@ -444,10 +510,20 @@ export function ContrastBadge({ foreground, background, locale = "en", dir, labe
       >
         Aa
       </span>
-      <span className="cp-contrast-ratio">{report.ratio.toFixed(2)}:1</span>
-      <span className="cp-contrast-pill" data-pass={report.aa ? "true" : "false"}>
-        {report.level}
+      <span className="cp-contrast-ratio">{score}</span>
+      <span className="cp-contrast-pill" data-pass={passes ? "true" : "false"}>
+        {level}
       </span>
+      {fixed && (
+        <button
+          type="button"
+          className="cp-contrast-autofix"
+          aria-label={`Fix contrast with ${fixed}`}
+          onClick={() => onAutoFix?.(fixed)}
+        >
+          Fix
+        </button>
+      )}
     </div>
   );
 }

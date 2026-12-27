@@ -1,12 +1,12 @@
 {
-  "name": "@blueheart0/color-picker-react",
-  "version": "0.4.3",
+  "name": "@blueheartsworkshop/color-picker-react",
+  "version": "0.5.0",
   "description": "shadcn-styled React color picker",
   "license": "MIT",
-  "author": "blueheart0 (https://github.com/blueheart0)",
-  "homepage": "https://blueheart0.github.io/color-picker/",
+  "author": "BlueHeartsWorkShop (https://github.com/BlueHeartsWorkShop)",
+  "homepage": "https://blueheartsworkshop.github.io/color-picker/",
   "bugs": {
-    "url": "https://github.com/blueheart0/color-picker/issues"
+    "url": "https://github.com/BlueHeartsWorkShop/color-picker/issues"
   },
   "type": "module",
   "sideEffects": [
@@ -25,12 +25,12 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsup src/index.ts --format esm --dts --clean --external react --external @blueheart0/color-picker-core && cp ../core/src/styles.css dist/styles.css",
+    "build": "tsup src/index.ts --format esm --dts --clean --external react --external @blueheartsworkshop/color-picker-core && cp ../core/src/styles.css dist/styles.css",
     "typecheck": "tsc --noEmit -p .",
     "test": "echo 'no tests'"
   },
   "dependencies": {
-    "@blueheart0/color-picker-core": "workspace:*"
+    "@blueheartsworkshop/color-picker-core": "workspace:*"
   },
   "peerDependencies": {
     "react": ">=18",
@@ -46,11 +46,21 @@
     "colorpicker",
     "shadcn",
     "tailwind",
-    "react"
+    "react",
+    "shadcn-ui",
+    "oklch",
+    "hsv",
+    "hsl",
+    "rgb",
+    "hex",
+    "eyedropper",
+    "wcag",
+    "accessible",
+    "typescript"
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/blueheart0/color-picker.git",
+    "url": "git+https://github.com/BlueHeartsWorkShop/color-picker.git",
     "directory": "packages/react"
   },
   "publishConfig": {

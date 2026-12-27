@@ -8,8 +8,8 @@
     "typecheck": "vue-tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@blueheart0/color-picker-vue": "workspace:*",
-    "@blueheart0/color-picker-core": "workspace:*",
+    "@blueheartsworkshop/color-picker-vue": "workspace:*",
+    "@blueheartsworkshop/color-picker-core": "workspace:*",
     "vue": "^3.5.48"
   },
   "devDependencies": {

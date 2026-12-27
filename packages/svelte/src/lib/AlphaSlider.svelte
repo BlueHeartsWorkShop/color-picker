@@ -1,5 +1,10 @@
 <script lang="ts">
-import { type ColorPickerLabels, type ColorPickerLocale, getLabels, type Rgba } from "@blueheart0/color-picker-core";
+import {
+  type ColorPickerLabels,
+  type ColorPickerLocale,
+  getLabels,
+  type Rgba,
+} from "@blueheartsworkshop/color-picker-core";
 import { createEventDispatcher } from "svelte";
 
 export let alpha: number;

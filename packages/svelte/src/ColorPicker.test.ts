@@ -1,6 +1,8 @@
+import { getContrastReport } from "@blueheartsworkshop/color-picker-core";
 import axe from "axe-core";
 import { flushSync, mount, tick, unmount } from "svelte";
 import { describe, expect, it, vi } from "vitest";
+import ColorPickerRootFixture from "./ColorPickerRootFixture.svelte";
 import {
   AlphaSlider,
   ChromeColorPicker,
@@ -12,6 +14,7 @@ import {
   ColorWheel,
   CompactColorPicker,
   ContrastBadge,
+  GradientColorPicker,
   HueSlider,
   SliderColorPicker,
   SwatchesColorPicker,
@@ -33,6 +36,25 @@ function mountTemp(
       unmount(app);
       target.remove();
     },
+  };
+}
+
+function mockAnchorSupport(supported: boolean) {
+  const cssDescriptor = Object.getOwnPropertyDescriptor(globalThis, "CSS");
+  const originalCSS = globalThis.CSS;
+  Object.defineProperty(globalThis, "CSS", {
+    configurable: true,
+    writable: true,
+    value: {
+      ...(typeof originalCSS === "object" && originalCSS !== null ? originalCSS : {}),
+      supports: vi.fn((query: string) =>
+        supported ? query.includes("anchor-name") || query.includes("position-area") : false,
+      ),
+    },
+  });
+  return () => {
+    if (cssDescriptor) Object.defineProperty(globalThis, "CSS", cssDescriptor);
+    else Reflect.deleteProperty(globalThis, "CSS");
   };
 }
 
@@ -294,7 +316,7 @@ describe("ColorPicker variants & popover (Svelte)", () => {
 
     const panel = target.querySelector('[role="dialog"]') as HTMLElement;
     const hue = panel.querySelector('[data-slot="hue-slider"]') as HTMLInputElement;
-    expect(panel.id).toBe("brand-picker");
+    expect(panel.id).toBe(Component === ColorInput ? "brand-picker-popover" : "brand-picker");
     expect(trigger.getAttribute("aria-controls")).toBe(panel.id);
     hue.focus();
     trigger.focus();
@@ -396,5 +418,320 @@ describe("ColorPicker accessibility (Svelte)", () => {
     await tick();
     expect(document.activeElement).toBe(trigger);
     cleanup();
+  });
+});
+
+describe("Contrast tools and compare swatch (Svelte)", () => {
+  it("draws AA and AAA contrast curves only when enabled", async () => {
+    const hidden = mountTemp(ColorPicker, { value: "#336699", contrastAgainst: "#FFFFFF" });
+    expect(hidden.target.querySelector(".cp-contrast-curve-svg")).toBeNull();
+    hidden.cleanup();
+
+    const { target, cleanup } = mountTemp(ColorPicker, {
+      value: "#336699",
+      contrastAgainst: "#FFFFFF",
+      showContrastCurve: true,
+    });
+    const svg = target.querySelector(".cp-contrast-curve-svg");
+    expect(svg?.getAttribute("aria-hidden")).toBe("true");
+    expect(svg?.querySelector('[data-level="AA"]')?.getAttribute("d")).toMatch(/^M /);
+    expect(svg?.querySelector('[data-level="AAA"]')?.getAttribute("d")).toMatch(/^M /);
+    expect((await axe.run(target)).violations).toEqual([]);
+    cleanup();
+  });
+
+  it("shows APCA Lc and level in ContrastBadge", () => {
+    const { target, cleanup } = mountTemp(ContrastBadge, {
+      foreground: "#000000",
+      background: "#FFFFFF",
+      algorithm: "apca",
+    });
+    expect(target.querySelector(".cp-contrast-ratio")?.textContent).toMatch(/^Lc 106/);
+    expect(target.querySelector(".cp-contrast-pill")?.textContent?.trim()).toBe("Preferred");
+    expect(target.querySelector(".cp-contrast-autofix")).toBeNull();
+    cleanup();
+  });
+
+  it.each(["wcag", "apca"])("offers an accessible color when %s contrast fails", (algorithm) => {
+    const onAutoFix = vi.fn();
+    const { target, cleanup } = mountTemp(ContrastBadge, {
+      foreground: "#AAAAAA",
+      background: "#FFFFFF",
+      algorithm,
+      onAutoFix,
+    });
+    (target.querySelector(".cp-contrast-autofix") as HTMLButtonElement).click();
+    expect(onAutoFix).toHaveBeenCalledOnce();
+    expect(getContrastReport(onAutoFix.mock.calls[0][0], "#FFFFFF")?.aa).toBe(true);
+    cleanup();
+  });
+
+  it("applies the auto fix in ColorPicker and keeps alpha", () => {
+    const onChangeEnd = vi.fn();
+    const { target, cleanup } = mountTemp(ColorPicker, {
+      value: "#AAAAAA80",
+      enableAlpha: true,
+      contrastAgainst: "#FFFFFF",
+      onChangeEnd,
+    });
+    (target.querySelector(".cp-contrast-autofix") as HTMLButtonElement).click();
+    flushSync();
+    expect(onChangeEnd).toHaveBeenCalledOnce();
+    expect((target.querySelector('[data-slot="channel-a"]') as HTMLInputElement).value).toBe("50");
+    expect(target.querySelector(".cp-contrast-autofix")).toBeNull();
+    cleanup();
+  });
+
+  it("restores compareColor from the before half and commits", async () => {
+    const onChangeEnd = vi.fn();
+    const { target, cleanup } = mountTemp(ColorPicker, { value: "#FF0000", compareColor: "#336699", onChangeEnd });
+    expect(target.querySelector(".cp-compare-swatch")).toBeTruthy();
+    expect((await axe.run(target)).violations).toEqual([]);
+    (target.querySelector('[data-slot="compare-before"]') as HTMLButtonElement).click();
+    flushSync();
+    expect(onChangeEnd).toHaveBeenCalledWith("#336699", expect.objectContaining({ hex: "#336699" }));
+    expect((target.querySelector('[data-slot="hex-input"]') as HTMLInputElement).value).toBe("#336699");
+    cleanup();
+  });
+});
+
+describe("GradientColorPicker (Svelte)", () => {
+  const value = "linear-gradient(90deg, #ff0000 0%, #0000ff 100%)";
+
+  it("adds, moves, and removes stops, switches type, and passes axe", async () => {
+    const onChange = vi.fn();
+    const onChangeEnd = vi.fn();
+    const changeEnd = vi.fn();
+    const { target, cleanup } = mountTemp(GradientColorPicker, { value, onChange, onChangeEnd }, { changeEnd });
+    const stops = () => target.querySelectorAll<HTMLButtonElement>(".cp-gradient-stop");
+    const remove = target.querySelector(".cp-gradient-remove-btn") as HTMLButtonElement;
+    expect(stops()).toHaveLength(2);
+    expect(remove.disabled).toBe(true);
+    expect((await axe.run(target)).violations).toEqual([]);
+
+    const bar = target.querySelector(".cp-gradient-bar") as HTMLElement;
+    bar.getBoundingClientRect = () => ({ left: 0, width: 200 }) as DOMRect;
+    bar.dispatchEvent(new MouseEvent("click", { clientX: 100, bubbles: true }));
+    flushSync();
+    expect(stops()).toHaveLength(3);
+    expect(remove.disabled).toBe(false);
+    expect(onChange.mock.lastCall?.[0]).toContain("50%");
+
+    stops()[2].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    flushSync();
+    expect(stops()[2].getAttribute("aria-label")).toContain("51%");
+    expect(onChangeEnd.mock.lastCall?.[1].activeStop.position).toBe(51);
+    expect(changeEnd).toHaveBeenCalled();
+
+    remove.click();
+    flushSync();
+    expect(stops()).toHaveLength(2);
+
+    (target.querySelector('[data-type="radial"]') as HTMLButtonElement).click();
+    flushSync();
+    expect(target.querySelector(".cp-gradient-angle-input")).toBeNull();
+    expect(onChange.mock.lastCall?.[0]).toMatch(/^radial-gradient\(/);
+    cleanup();
+  });
+
+  it("keeps the embedded ColorPicker synced to the active stop", () => {
+    const { target, cleanup } = mountTemp(GradientColorPicker, { value });
+    const stops = target.querySelectorAll<HTMLButtonElement>(".cp-gradient-stop");
+    const hex = () => (target.querySelector('[data-slot="hex-input"]') as HTMLInputElement).value;
+    expect(hex()).toBe("#FF0000");
+
+    stops[1].click();
+    flushSync();
+    expect(hex()).toBe("#0000FF");
+
+    stops[0].click();
+    flushSync();
+    expect(hex()).toBe("#FF0000");
+    cleanup();
+  });
+});
+
+describe("ColorPickerRoot + ColorPickerChannelSlider (Svelte)", () => {
+  it("updates the shared color from channel sliders and commits", async () => {
+    const onChange = vi.fn();
+    const onChangeEnd = vi.fn();
+    const { target, cleanup } = mountTemp(ColorPickerRootFixture, { onChange, onChangeEnd });
+    const slider = (channel: string) => target.querySelector(`[data-channel="${channel}"]`) as HTMLInputElement;
+    expect(target.querySelector(".cp-root")).toBeTruthy();
+    expect((await axe.run(target)).violations).toEqual([]);
+
+    slider("hue").value = "120";
+    slider("hue").dispatchEvent(new Event("input", { bubbles: true }));
+    flushSync();
+    expect(target.querySelector("output")?.textContent).toBe("#00FF00");
+    expect(slider("green").value).toBe("255");
+    expect(onChange.mock.lastCall?.[0]).toBe("#00FF00");
+
+    slider("blue").value = "255";
+    slider("blue").dispatchEvent(new Event("input", { bubbles: true }));
+    slider("blue").dispatchEvent(new KeyboardEvent("keyup", { key: "ArrowRight", bubbles: true }));
+    flushSync();
+    expect(onChangeEnd.mock.lastCall?.[0]).toBe("#00FFFF");
+    cleanup();
+  });
+
+  it("omits cp-root when unstyled", () => {
+    const { target, cleanup } = mountTemp(ColorPickerRootFixture, { unstyled: true });
+    const root = target.querySelector('[data-slot="color-picker-root"]');
+    expect(root?.classList.contains("cp-root")).toBe(false);
+    expect(root?.getAttribute("data-unstyled")).toBe("");
+    cleanup();
+  });
+});
+
+describe("ColorInput form states & popover positioning (Svelte)", () => {
+  const field = (target: HTMLElement) => target.querySelector('[data-slot="color-input-field"]') as HTMLInputElement;
+
+  it("blocks opening, clearing, and value changes when readOnly", () => {
+    const change = vi.fn();
+    const { target, cleanup } = mountTemp(
+      ColorInput,
+      { value: "#10B981", readOnly: true, clearable: true },
+      { change },
+    );
+    const input = field(target);
+    const trigger = target.querySelector('[data-slot="color-input-trigger"]') as HTMLButtonElement;
+    const clearBtn = target.querySelector('[data-slot="color-input-clear"]') as HTMLButtonElement;
+
+    expect(input.readOnly).toBe(true);
+    expect(target.querySelector('[data-slot="color-input"]')?.hasAttribute("data-readonly")).toBe(true);
+    expect(clearBtn.disabled).toBe(true);
+    trigger.click();
+    input.value = "#000000";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    flushSync();
+    expect(target.querySelector('[role="dialog"]')).toBeNull();
+    expect(change).not.toHaveBeenCalled();
+    cleanup();
+  });
+
+  it("applies id, required, invalid, and description to the text field and forwards focus events", () => {
+    const onFocus = vi.fn();
+    const onBlur = vi.fn();
+    const { target, cleanup } = mountTemp(ColorInput, {
+      value: "#10B981",
+      id: "brand",
+      required: true,
+      invalid: true,
+      ariaDescribedby: "brand-error",
+      onFocus,
+      onBlur,
+    });
+    const input = field(target);
+    expect(input.id).toBe("brand");
+    expect(input.required).toBe(true);
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(input.getAttribute("aria-describedby")).toBe("brand-error");
+    expect(target.querySelector('[data-slot="color-input"]')?.hasAttribute("data-invalid")).toBe(true);
+    input.dispatchEvent(new FocusEvent("focus"));
+    input.dispatchEvent(new FocusEvent("blur"));
+    expect(onFocus).toHaveBeenCalledOnce();
+    expect(onBlur).toHaveBeenCalledOnce();
+    cleanup();
+  });
+
+  it.each(["#10B981", ""])("restores the initial value %j on form reset", async (initial) => {
+    const form = document.createElement("form");
+    document.body.appendChild(form);
+    const app = mount(ColorInput as never, { target: form, props: { value: initial, name: "c", allowEmpty: true } });
+    flushSync();
+    const input = field(form);
+    input.dispatchEvent(new FocusEvent("focus"));
+    input.value = "#000000";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new FocusEvent("blur"));
+    flushSync();
+    expect(new FormData(form).get("c")).toBe("#000000");
+
+    form.reset();
+    await new Promise((resolve) => setTimeout(resolve));
+    flushSync();
+    expect(input.value).toBe(initial);
+    expect(new FormData(form).get("c")).toBe(initial);
+    unmount(app);
+    form.remove();
+  });
+
+  it.each([
+    [ColorPickerPopover, '[data-slot="popover-trigger"]', '[data-slot="popover-trigger"]'],
+    [ColorInput, '[data-slot="color-input-trigger"]', ".cp-input-group"],
+  ] as const)("positions with side and sideOffset and follows size changes", async (Component, button, anchor) => {
+    const restoreCSS = mockAnchorSupport(false);
+    let resize = () => {};
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          resize = callback;
+        }
+        observe() {}
+        disconnect = disconnect;
+      },
+    );
+    const { target, cleanup } = mountTemp(Component, { value: "#3B82F6", side: "right", sideOffset: 20 });
+    try {
+      const rect = { top: 100, bottom: 130, left: 100, right: 200, width: 100, height: 30 };
+      const anchorEl = target.querySelector(anchor) as HTMLElement;
+      anchorEl.getBoundingClientRect = () => rect as DOMRect;
+      (target.querySelector(button) as HTMLButtonElement).click();
+      flushSync();
+      await tick();
+      await tick();
+
+      const dialog = target.querySelector('[role="dialog"]') as HTMLElement;
+      expect(dialog.getAttribute("data-anchor-positioned")).toBeNull();
+      expect(dialog.getAttribute("data-side")).toBe("right");
+      expect(dialog.style.left).toBe("220px");
+
+      rect.right = 240;
+      resize();
+      flushSync();
+      expect(dialog.style.left).toBe("260px");
+    } finally {
+      cleanup();
+      expect(disconnect).toHaveBeenCalled();
+      vi.unstubAllGlobals();
+      restoreCSS();
+    }
+  });
+
+  it("ColorPickerPopover uses native CSS Anchor Positioning when supported", async () => {
+    const restoreCSS = mockAnchorSupport(true);
+    const { target, cleanup } = mountTemp(ColorPickerPopover, {
+      value: "#3B82F6",
+      side: "top",
+      align: "end",
+      sideOffset: 12,
+    });
+    try {
+      const trigger = target.querySelector('[data-slot="popover-trigger"]') as HTMLButtonElement;
+      trigger.click();
+      flushSync();
+      await tick();
+      await tick();
+      const dialog = target.querySelector('[role="dialog"]') as HTMLElement;
+
+      expect(trigger.getAttribute("data-anchor-trigger")).toBe("true");
+      expect(dialog.getAttribute("data-anchor-positioned")).toBe("true");
+      expect(dialog.getAttribute("data-side")).toBe("top");
+
+      const anchorName = dialog.style.getPropertyValue("--cp-anchor-name");
+      expect(anchorName).toMatch(/^--cp-anchor-[a-zA-Z0-9_-]+$/);
+      expect(trigger.style.getPropertyValue("--cp-anchor-name")).toBe(anchorName);
+      expect(dialog.style.getPropertyValue("--cp-position-area")).toBe("block-start span-inline-start");
+      expect(dialog.style.getPropertyValue("--cp-side-offset")).toBe("12px");
+      expect(dialog.style.top).toBe("");
+      expect(dialog.style.left).toBe("");
+    } finally {
+      cleanup();
+      restoreCSS();
+    }
   });
 });

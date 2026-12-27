@@ -1,0 +1,63 @@
+{
+  "name": "@blueheartsworkshop/color-picker-wc",
+  "version": "0.5.0",
+  "description": "Framework-agnostic Web Components for @blueheartsworkshop/color-picker-core",
+  "license": "MIT",
+  "author": "BlueHeartsWorkShop (https://github.com/BlueHeartsWorkShop)",
+  "homepage": "https://blueheartsworkshop.github.io/color-picker/",
+  "bugs": {
+    "url": "https://github.com/BlueHeartsWorkShop/color-picker/issues"
+  },
+  "type": "module",
+  "sideEffects": [
+    "*.css",
+    "./dist/index.js"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./styles.css": "./dist/styles.css"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node scripts/generate-styles.mjs && tsup src/index.ts --format esm --dts --clean --target es2020 --external @blueheartsworkshop/color-picker-core && cp ../core/src/styles.css dist/styles.css",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "echo \"tests run from the repo root (pnpm test)\""
+  },
+  "dependencies": {
+    "@blueheartsworkshop/color-picker-core": "workspace:*"
+  },
+  "keywords": [
+    "color-picker",
+    "colorpicker",
+    "web-components",
+    "custom-elements",
+    "shadow-dom",
+    "hsv",
+    "hsl",
+    "rgb",
+    "hex",
+    "oklch",
+    "gradient",
+    "accessible",
+    "typescript"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BlueHeartsWorkShop/color-picker.git",
+    "directory": "packages/wc"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

@@ -2,17 +2,37 @@
 
 [한국어](./CHANGELOG.ko.md)
 
-All notable changes to the `@blueheart0/color-picker-*` packages are recorded here. The packages are released together
+All notable changes to the `@blueheartsworkshop/color-picker-*` packages are recorded here. The packages are released together
 and always share the same version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-27
+
+### Added
+
+- **Web Components package (`@blueheartsworkshop/color-picker-wc`)**: Form-Associated Custom Elements `<cp-color-picker>`, `<cp-color-input>`, and `<cp-gradient-picker>` with Shadow DOM (`adoptedStyleSheets` + fallback), `::part(...)` styling hooks, and SSR-safe `registerColorPickerElements()`.
+- **CSS Gradient editor**: `GradientController`, Linear/Radial/Conic parser & formatter in `@blueheartsworkshop/color-picker-core`, and `GradientColorPicker` across React, Vue 3, Svelte, and Web Components.
+- **Compound & Headless API**: `ColorPickerRoot` (with `unstyled` mode), `ColorPickerChannelSlider`, and shared context (`useColorPickerContext` / `getColorPickerContext`) across React, Vue 3, and Svelte.
+- **Wide-Gamut Display P3 & unclamped OKLCH**: `DisplayP3a`, `outputFormat="p3"`, `formatDisplayP3`, `parseDisplayP3`, `isInSrgbGamut`, `isInDisplayP3Gamut`, `oklchToDisplayP3`, `displayP3ToOklch`, `rgbToDisplayP3`, `displayP3ToRgb`, `parseColorToOklch`, and `snapshot.p3` / `snapshot.p3String` / `snapshot.inSrgbGamut`.
+- **CSS Color 4 & 148 named colors**: full CSS named color table plus space-separated syntax and `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()`, and `color(display-p3 ...)` parsing.
+- **Contrast & Color Analysis**: APCA (`getApcaContrast`), WCAG contrast curves (`getContrastCurve`, `contrastCurveToSvgPath`) rendered on `ColorArea`, `findNearestAccessibleColor` auto-fix in `ContrastBadge`, `compareColor` before/after swatch in `ColorPicker`, CVD simulation (`simulateColorBlindness`), harmonies (`getColorHarmony`), OKLCH 50–950 scale (`generateColorScale`), `createRecentColorsStorage`, and `ColorHistory`.
+- **CSS Anchor Positioning & 4-direction popovers**: native `@supports (position-area: block-end)` anchor positioning with automatic JS `computePopoverPosition` + `ResizeObserver` fallback (`side`/`align`/`sideOffset`/`collisionPadding`, 4-way flip/clamp).
+- **Form ergonomics**: `ColorInput` `readOnly`, `required`, `invalid`, `aria-describedby`, ref forwarding, and native `<form>` reset support.
+- **European locales (`es`, `fr`, `de`, `pt`)**: expanded built-in i18n to 9 locales (`en`, `ko`, `ja`, `zh`, `ar` with auto-RTL, `es`, `fr`, `de`, `pt`).
+- **Cascade layer & automatic dark mode**: wrapped `styles.css` in `@layer color-picker` with `[data-theme="dark"]` and `@media (prefers-color-scheme: dark)` support.
+- **Gzipped bundle size budgets** in `scripts/check-packages.mjs` covering all 5 packages.
+
+### Changed
+
+- **Organization migration**: transferred repository to `BlueHeartsWorkShop/color-picker` and moved all npm packages to the `@blueheartsworkshop/color-picker-*` scope.
+
 ## [0.4.3] - 2026-12-26
 
 ### Added
 
-- `toSafeCssColor(input, fallback)` helper exported from `@blueheart0/color-picker-core`, used across all React, Vue 3, and Svelte inline `backgroundColor` / `color` bindings to prevent CSS `url(...)` injection and external resource exfiltration.
+- `toSafeCssColor(input, fallback)` helper exported from `@blueheartsworkshop/color-picker-core`, used across all React, Vue 3, and Svelte inline `backgroundColor` / `color` bindings to prevent CSS `url(...)` injection and external resource exfiltration.
 - Re-entrant subscriber guard with listener snapshot iteration in `ColorController.commit()`.
 - Popover `focusout` dismissal across React, Vue 3, and Svelte (`ColorPickerPopover`, `ColorInput`) when focus leaves both the trigger and dialog without stealing focus back (preserving `Escape` focus restoration).
 - Optional `id` prop on Svelte `ColorPickerPopover` and `ColorInput` for deterministic SSR dialog IDs.
@@ -30,7 +50,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Windows High Contrast / Forced Colors support (`@media (forced-colors: active)`) in `@blueheart0/color-picker-core/styles.css`, preserving color-bearing tracks and swatches (`forced-color-adjust: none`) while ensuring visible `Highlight`/`Canvas` borders, thumbs, and focus rings.
+- Windows High Contrast / Forced Colors support (`@media (forced-colors: active)`) in `@blueheartsworkshop/color-picker-core/styles.css`, preserving color-bearing tracks and swatches (`forced-color-adjust: none`) while ensuring visible `Highlight`/`Canvas` borders, thumbs, and focus rings.
 - Coarse-pointer touch target sizing (`@media (pointer: coarse)`) enforcing WCAG 2.5.8 (≥ 24px) minimum hit targets for compact swatch controls, plus a `.cp-sr-only` visually-hidden utility class.
 - Popover focus management on open (WCAG 2.4.3): `ColorPickerPopover` moves focus to the first focusable control (or `tabindex="-1"` dialog fallback) when opened across React, Vue 3, and Svelte while keeping Escape/dismiss trigger focus restoration.
 - Unit-formatted `aria-valuetext` on `HueSlider` (`°`), `AlphaSlider` (`%`), and `ColorWheel` (`°`, fixing Svelte parity), plus polite `aria-live="polite"` copy confirmation in `ColorInput` across React, Vue 3, and Svelte.
@@ -47,7 +67,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Motion custom properties (`--cp-duration-fast`, `--cp-duration-normal`, `--cp-ease-out`) in `@blueheart0/color-picker-core/styles.css`.
+- Motion custom properties (`--cp-duration-fast`, `--cp-duration-normal`, `--cp-ease-out`) in `@blueheartsworkshop/color-picker-core/styles.css`.
 - Directional popover entry and exit animations (`cp-popover-in-bottom`/`top`, `cp-popover-out-bottom`/`top`, `data-closing="true"`) with `180deg` trigger chevron rotation across React, Vue 3, and Svelte (`ColorPickerPopover`, `ColorInput`).
 - Drag-aware thumb sliding: `.cp-sv-thumb` and `.cp-wheel-thumb` smoothly slide (`90ms`) on preset clicks and keyboard steps, while `data-dragging="true"` disables `left`/`top` transitions during pointer drags for instant tracking.
 - Micro-interactions for buttons, range slider thumbs (hover/active halo & scale), inputs, swatches, active checkmarks (`cp-check-pop`), format switches (`cp-format-in`), copy confirmation (`data-copied="true"`), and `ContrastBadge` color transitions, all respecting `prefers-reduced-motion`.
@@ -64,7 +84,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   - RTL-aware `computePopoverPosition(..., { dir })` flipping logical `align="start"` / `"end"`, plus runtime computed direction detection in `ColorPickerPopover` and `ColorInput`.
   - Automatic `to left` Hue and Alpha slider track gradient reversal under `[dir="rtl"]` (via `--cp-gradient-dir` inheritance, safe with Vite/LightningCSS) and LTR BiDi isolation (`direction: ltr; unicode-bidi: isolate`) on color code inputs, numeric channels, contrast ratios, and 2D SV/wheel coordinates.
 - Localized all 10 numeric channel ARIA labels (`red`, `green`, `blue`, `alphaPercentage`, `hueChannel`, `saturationPercentage`, `lightnessPercentage`, `oklchLightnessPercentage`, `oklchChroma`, `oklchHue`) and added an overridable `labels.describeColor` hook for custom languages.
-- Added `vitest-cucumber` BDD specs (`pnpm test:bdd`) and Stryker mutation testing suites (`pnpm test:mutation`, `pnpm test:mutation:bdd`) for `@blueheart0/color-picker-core`, expanded Vue 3 & Svelte component tests, and added real-browser Chromium RTL assertions in `scripts/browser-checks.mjs`.
+- Added `vitest-cucumber` BDD specs (`pnpm test:bdd`) and Stryker mutation testing suites (`pnpm test:mutation`, `pnpm test:mutation:bdd`) for `@blueheartsworkshop/color-picker-core`, expanded Vue 3 & Svelte component tests, and added real-browser Chromium RTL assertions in `scripts/browser-checks.mjs`.
 - Updated the GitHub Pages playground with EN/KO/JA/ZH/AR locale + `dir` (`Auto`/`LTR`/`RTL`) controls and synchronized React, Vue 3, and Svelte Storybooks with live args forwarding plus `JapaneseLocale`, `ChineseLocale`, `ArabicRtlLocale`, and `RtlPopoverAndInput` stories.
 
 ### Fixed
@@ -90,10 +110,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Five new picker layouts (`ChromeColorPicker`, `CompactColorPicker`, `CircleColorPicker`, `SwatchesColorPicker`, `SliderColorPicker`), six composable primitives (`ColorArea`, `HueSlider`, `AlphaSlider`, `ColorSwatch`, `SwatchGrid`, `ColorFormatInput`), and viewport-aware `ColorPickerPopover` trigger across React, Vue 3, and Svelte.
-- HSL/HSLA conversion, parsing, formatting (`hsvToHsl`, `hslToHsv`, `formatHsl`, `ColorController.setHsl`), WCAG contrast helper (`getContrastColor`), color equality (`isSameColor`), built-in palettes (`COMPACT_PALETTE`, `CIRCLE_PALETTE`, `SWATCH_GROUPS`, `getSliderSwatches`), and `computePopoverPosition` in `@blueheart0/color-picker-core`.
+- HSL/HSLA conversion, parsing, formatting (`hsvToHsl`, `hslToHsv`, `formatHsl`, `ColorController.setHsl`), WCAG contrast helper (`getContrastColor`), color equality (`isSameColor`), built-in palettes (`COMPACT_PALETTE`, `CIRCLE_PALETTE`, `SWATCH_GROUPS`, `getSliderSwatches`), and `computePopoverPosition` in `@blueheartsworkshop/color-picker-core`.
 - Self-contained `styles.css` exported from all 4 packages (`./styles.css`) with `--cp-*` custom properties, automatic shadcn/ui variable bridging, dark-mode checkerboard/surface fallbacks, and built-in theme presets (`neutral`, `ocean`, `emerald`, `amber`, `rose`).
 - `disabled` and `theme` props across React, Vue 3, and Svelte wrappers, plus `A%` numeric alpha channel input when `enableAlpha` is enabled.
-- `stepSVFromKey` helper in `@blueheart0/color-picker-core` supporting `Arrow*`, `Home`, `End`, `PageUp`, and `PageDown`.
+- `stepSVFromKey` helper in `@blueheartsworkshop/color-picker-core` supporting `Arrow*`, `Home`, `End`, `PageUp`, and `PageDown`.
 - Component rendering, interaction, and `axe-core` accessibility tests for React, Vue 3, and Svelte, plus full `attw --profile esm-only` checks in `scripts/check-packages.mjs`.
 - Upgraded interactive docs & playground site with light/system/dark toggle, EN/KO switcher, color inspector, and live framework snippet generator.
 
@@ -104,11 +124,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Range slider thumbs are vertically centered across WebKit and Firefox; alpha slider no longer leaves baseline gap below the track.
 - EyeDropper support detection is now SSR-safe (deferred to client mount) with an inline SVG pipette icon.
 - Pointer cancel / lost pointer capture now safely reset dragging state; keyboard range changes commit to `recentColors`.
-- Fixed `attw --profile esm-only` resolution for `@blueheart0/color-picker-vue` and `@blueheart0/color-picker-svelte`.
+- Fixed `attw --profile esm-only` resolution for `@blueheartsworkshop/color-picker-vue` and `@blueheartsworkshop/color-picker-svelte`.
 
 ## [0.1.0] - 2026-12-20
 
 ### Added
 
-- `@blueheart0/color-picker-core`: HSV/RGB/HEX conversion, color string parser, `ColorController`, EyeDropper and recent-color helpers.
-- `@blueheart0/color-picker-react`, `-vue`, `-svelte`: shadcn-styled color picker with saturation/brightness area, hue and alpha sliders, HEX/RGB inputs, EyeDropper and recent colors.
+- `@blueheartsworkshop/color-picker-core`: HSV/RGB/HEX conversion, color string parser, `ColorController`, EyeDropper and recent-color helpers.
+- `@blueheartsworkshop/color-picker-react`, `-vue`, `-svelte`: shadcn-styled color picker with saturation/brightness area, hue and alpha sliders, HEX/RGB inputs, EyeDropper and recent colors.

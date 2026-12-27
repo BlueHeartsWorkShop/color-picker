@@ -2,16 +2,36 @@
 
 [English](./CHANGELOG.md)
 
-`@blueheart0/color-picker-*` 패키지의 주요 변경 사항을 기록합니다. 패키지는 함께 릴리스되며 항상 같은 버전을 씁니다.
+`@blueheartsworkshop/color-picker-*` 패키지의 주요 변경 사항을 기록합니다. 패키지는 함께 릴리스되며 항상 같은 버전을 씁니다.
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/), 버전은 [유의적 버전](https://semver.org/lang/ko/)을 따릅니다.
 
 ## [Unreleased]
+
+## [0.5.0] - 2026-12-27
+
+### 추가
+
+- **Web Components 패키지 (`@blueheartsworkshop/color-picker-wc`)**: Form-Associated Custom Elements 기반 `<cp-color-picker>`, `<cp-color-input>`, `<cp-gradient-picker>` (`adoptedStyleSheets` + 폴백, `::part(...)` 훅, SSR 안전 `registerColorPickerElements()`).
+- **CSS 그라디언트 에디터**: 코어 `GradientController`(Linear/Radial/Conic 파서·포매터) 및 React · Vue 3 · Svelte · Web Components `GradientColorPicker`.
+- **Compound & Headless API**: React · Vue 3 · Svelte용 `ColorPickerRoot`(`unstyled` 모드), `ColorPickerChannelSlider`, 컨텍스트 훅(`useColorPickerContext` / `getColorPickerContext`).
+- **Wide-Gamut Display P3 & 비클램핑 OKLCH**: `DisplayP3a`, `outputFormat="p3"`, `formatDisplayP3`, `parseDisplayP3`, `isInSrgbGamut`, `isInDisplayP3Gamut`, `oklchToDisplayP3`, `displayP3ToOklch`, `rgbToDisplayP3`, `displayP3ToRgb`, `parseColorToOklch`, `snapshot.p3`/`p3String`/`inSrgbGamut`.
+- **CSS Color 4 & 표준 색상명 148종**: 공백 구분 문법 및 `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()`, `color(display-p3 ...)` 파싱.
+- **대비·색상 분석 도구**: APCA(`getApcaContrast`), `ColorArea` WCAG 대비 등고선(`getContrastCurve`, `contrastCurveToSvgPath`), `ContrastBadge` 자동 수정(`findNearestAccessibleColor`), `ColorPicker` `compareColor` 비교 스와치, 색각 이상 시뮬레이션(`simulateColorBlindness`), 색상 조화(`getColorHarmony`), OKLCH 50–950 스케일(`generateColorScale`), `createRecentColorsStorage`, `ColorHistory`.
+- **CSS Anchor Positioning & 4방향 팝오버**: `@supports (position-area: block-end)` 네이티브 앵커 포지셔닝 우선 적용 + 미지원 브라우저 JS `computePopoverPosition`/`ResizeObserver` 폴백(`sideOffset`, `collisionPadding`, 4방향 flip/clamp).
+- **폼 사용성 강화**: `ColorInput`의 `readOnly`, `required`, `invalid`, `aria-describedby`, ref 포워딩, 네이티브 `<form>` reset 지원.
+- **유럽권 로케일 4종(`es`, `fr`, `de`, `pt`)**: 내장 다국어를 총 9개 로케일(`en`, `ko`, `ja`, `zh`, `ar` 자동 RTL, `es`, `fr`, `de`, `pt`)로 확장.
+- **캐스케이드 레이어 및 다크 모드**: `styles.css`에 `@layer color-picker`, `[data-theme="dark"]`, `@media (prefers-color-scheme: dark)` 적용.
+- **`scripts/check-packages.mjs` 번들 크기 예산 검사**: 5개 패키지 전체 gzip 크기 예산 자동 검증 추가.
+
+### 변경
+
+- **조직 이전**: 저장소를 `BlueHeartsWorkShop/color-picker`로 이전하고 전체 npm 패키지를 `@blueheartsworkshop/color-picker-*` 스코프로 변경.
 
 ## [0.4.3] - 2026-12-26
 
 ### 추가
 
-- `@blueheart0/color-picker-core`에 `toSafeCssColor(input, fallback)` 헬퍼를 추가·export하고, React · Vue 3 · Svelte의 모든 인라인 `backgroundColor` / `color` 바인딩에 적용해 CSS `url(...)` 주입 및 외부 리소스 요청을 차단.
+- `@blueheartsworkshop/color-picker-core`에 `toSafeCssColor(input, fallback)` 헬퍼를 추가·export하고, React · Vue 3 · Svelte의 모든 인라인 `backgroundColor` / `color` 바인딩에 적용해 CSS `url(...)` 주입 및 외부 리소스 요청을 차단.
 - `ColorController.commit()`에 재진입 구독자 가드 및 리스너 스냅샷 순회 적용.
 - React · Vue 3 · Svelte `ColorPickerPopover` 및 `ColorInput`에서 포커스가 트리거·다이얼로그 바깥으로 이동(`focusout`)할 때 포커스를 되돌리지 않고 자연스럽게 닫히도록 개선(`Escape` 시 트리거 복귀 유지).
 - Svelte `ColorPickerPopover` 및 `ColorInput`에 결정적 SSR 다이얼로그 ID용 선택적 `id` prop 추가.
@@ -29,7 +49,7 @@
 
 ### 추가
 
-- `@blueheart0/color-picker-core/styles.css`에 Windows 고대비 / Forced Colors 모드(`@media (forced-colors: active)`) 지원 추가: 색상 트랙·스와치는 `forced-color-adjust: none`으로 색상을 보존하고 썸·포커스 링·선택 상태에 `Highlight`/`Canvas` 시스템 테두리 보장.
+- `@blueheartsworkshop/color-picker-core/styles.css`에 Windows 고대비 / Forced Colors 모드(`@media (forced-colors: active)`) 지원 추가: 색상 트랙·스와치는 `forced-color-adjust: none`으로 색상을 보존하고 썸·포커스 링·선택 상태에 `Highlight`/`Canvas` 시스템 테두리 보장.
 - 터치 환경(`@media (pointer: coarse)`)에서 소형 스와치 타깃을 WCAG 2.5.8 기준(≥ 24px)으로 보강하고 스크린리더 전용 `.cp-sr-only` 유틸리티 클래스 추가.
 - 팝오버 열림 시 포커스 이동(WCAG 2.4.3): React · Vue 3 · Svelte `ColorPickerPopover`가 열릴 때 내부 첫 포커스 가능 요소(없으면 `tabindex="-1"` 다이얼로그)로 포커스를 이동하며 Escape/닫기 시 트리거 복귀 유지.
 - React · Vue 3 · Svelte 전반에 `HueSlider`(`°`), `AlphaSlider`(`%`), `ColorWheel`(`°`, Svelte 패리티 포함)의 단위 포함 `aria-valuetext` 및 `ColorInput` 복사 완료 `aria-live="polite"` 스크린리더 알림 추가.
@@ -46,7 +66,7 @@
 
 ### 추가
 
-- `@blueheart0/color-picker-core/styles.css`에 모션 커스텀 프로퍼티(`--cp-duration-fast`, `--cp-duration-normal`, `--cp-ease-out`) 추가.
+- `@blueheartsworkshop/color-picker-core/styles.css`에 모션 커스텀 프로퍼티(`--cp-duration-fast`, `--cp-duration-normal`, `--cp-ease-out`) 추가.
 - React · Vue 3 · Svelte의 `ColorPickerPopover`, `ColorInput`에 방향성 팝오버 등장·퇴장 애니메이션(`cp-popover-in-bottom`/`top`, `cp-popover-out-bottom`/`top`, `data-closing="true"`) 및 열림 시 트리거 셰브론 `180deg` 회전 추가.
 - 드래그 인식 썸 슬라이딩: `.cp-sv-thumb`, `.cp-wheel-thumb`가 프리셋 클릭·키보드 이동 시 `90ms` 동안 부드럽게 미끄러지고, 포인터 드래그 중에는 `data-dragging="true"`로 `left`/`top` 전환을 즉시 해제.
 - 버튼·슬라이더 썸(hover/active 헤일로·스케일)·입력창·스와치·활성 체크마크(`cp-check-pop`)·포맷 전환(`cp-format-in`)·복사 완료 체크(`data-copied="true"`)·`ContrastBadge` 색상 전환 마이크로 인터랙션 추가 (`prefers-reduced-motion` 준수).
@@ -63,7 +83,7 @@
   - `computePopoverPosition(..., { dir })`에서 RTL 시 논리 정렬 `align="start"` / `"end"` 반전 및 `ColorPickerPopover`·`ColorInput`의 실시간 `getComputedStyle` 방향 감지 적용.
   - `[dir="rtl"]` 하위에서 `--cp-gradient-dir` 상속을 통해 Hue/Alpha 슬라이더 트랙 그라디언트를 `to left`로 자동 반전(Vite/LightningCSS 호환)하고, 색상 코드 입력·숫자 채널·대비율·2D SV/휠 좌표를 LTR로 BiDi 격리.
 - 숫자 채널 ARIA 라벨 10종(`red`, `green`, `blue`, `alphaPercentage`, `hueChannel`, `saturationPercentage`, `lightnessPercentage`, `oklchLightnessPercentage`, `oklchChroma`, `oklchHue`) 전부 다국어화 및 임의 언어 커스터마이징용 `labels.describeColor` 훅 추가.
-- `@blueheart0/color-picker-core`용 `vitest-cucumber` BDD 명세(`pnpm test:bdd`)와 Stryker 뮤테이션 테스트(`pnpm test:mutation`, `pnpm test:mutation:bdd`) 추가, Vue 3·Svelte 컴포넌트 테스트 보강, `scripts/browser-checks.mjs`에 Chromium 실브라우저 RTL 검증 추가.
+- `@blueheartsworkshop/color-picker-core`용 `vitest-cucumber` BDD 명세(`pnpm test:bdd`)와 Stryker 뮤테이션 테스트(`pnpm test:mutation`, `pnpm test:mutation:bdd`) 추가, Vue 3·Svelte 컴포넌트 테스트 보강, `scripts/browser-checks.mjs`에 Chromium 실브라우저 RTL 검증 추가.
 - GitHub Pages 플레이그라운드에 EN/KO/JA/ZH/AR 로케일 및 `dir`(`자동`/`LTR`/`RTL`) 컨트롤 추가, React · Vue 3 · Svelte Storybook 3종의 실시간 `args` 전달 동기화 및 `JapaneseLocale`, `ChineseLocale`, `ArabicRtlLocale`, `RtlPopoverAndInput` 스토리 추가.
 
 ### 수정
@@ -89,10 +109,10 @@
 ### 추가
 
 - React · Vue 3 · Svelte 3종에 신규 피커 5종(`ChromeColorPicker`, `CompactColorPicker`, `CircleColorPicker`, `SwatchesColorPicker`, `SliderColorPicker`), 조합형 프리미티브 6종(`ColorArea`, `HueSlider`, `AlphaSlider`, `ColorSwatch`, `SwatchGrid`, `ColorFormatInput`), 뷰포트 자동 플립 팝오버 트리거(`ColorPickerPopover`) 추가.
-- `@blueheart0/color-picker-core`에 HSL/HSLA 변환·파싱·포맷(`hsvToHsl`, `hslToHsv`, `formatHsl`, `ColorController.setHsl`), WCAG 대비 계산(`getContrastColor`), 색상 동치 비교(`isSameColor`), 공통 팔레트(`COMPACT_PALETTE`, `CIRCLE_PALETTE`, `SWATCH_GROUPS`, `getSliderSwatches`), `computePopoverPosition` 추가.
+- `@blueheartsworkshop/color-picker-core`에 HSL/HSLA 변환·파싱·포맷(`hsvToHsl`, `hslToHsv`, `formatHsl`, `ColorController.setHsl`), WCAG 대비 계산(`getContrastColor`), 색상 동치 비교(`isSameColor`), 공통 팔레트(`COMPACT_PALETTE`, `CIRCLE_PALETTE`, `SWATCH_GROUPS`, `getSliderSwatches`), `computePopoverPosition` 추가.
 - 4개 패키지 모두 자체 완결형 `styles.css`(`./styles.css`) export 추가: `--cp-*` 커스텀 프로퍼티, shadcn/ui 토큰 자동 브리지, 다크 모드 체커보드/표면 폴백, 5종 테마 프리셋(`neutral`, `ocean`, `emerald`, `amber`, `rose`).
 - React · Vue 3 · Svelte 래퍼에 `disabled`, `theme` prop 및 `enableAlpha` 시 `A%` 숫자 입력 채널 추가.
-- `@blueheart0/color-picker-core`에 `stepSVFromKey` 키보드 유틸(`Arrow*`, `Home`, `End`, `PageUp`, `PageDown`) 추가.
+- `@blueheartsworkshop/color-picker-core`에 `stepSVFromKey` 키보드 유틸(`Arrow*`, `Home`, `End`, `PageUp`, `PageDown`) 추가.
 - React · Vue 3 · Svelte 렌더링/인터랙션/`axe-core` 접근성 테스트 및 `scripts/check-packages.mjs`에 `attw --profile esm-only` 검증 추가.
 - 인터랙티브 문서 & 플레이그라운드 사이트 고도화(라이트/시스템/다크 토글, 영/한 전환, 색상 인스펙터, 코드 스니펫 복사).
 
@@ -103,11 +123,11 @@
 - 슬라이더 썸 WebKit/Firefox 수직 중앙 정렬 및 알파 슬라이더 하단 baseline 여백 제거.
 - EyeDropper 감지를 SSR 안전하게 마운트 이후로 이동하고 인라인 SVG 스포이드 아이콘으로 교체.
 - `pointercancel` / `lostpointercapture` 드래그 해제 및 슬라이더 키보드 조작 커밋 추가.
-- `@blueheart0/color-picker-vue`, `@blueheart0/color-picker-svelte`의 `attw --profile esm-only` 타입 해석 오류 해결.
+- `@blueheartsworkshop/color-picker-vue`, `@blueheartsworkshop/color-picker-svelte`의 `attw --profile esm-only` 타입 해석 오류 해결.
 
 ## [0.1.0] - 2026-12-20
 
 ### 추가
 
-- `@blueheart0/color-picker-core`: HSV/RGB/HEX 변환, 색상 문자열 파서, `ColorController`, EyeDropper·최근 색상 헬퍼.
-- `@blueheart0/color-picker-react`, `-vue`, `-svelte`: 채도/명도 영역, Hue·Alpha 슬라이더, HEX/RGB 입력, EyeDropper, 최근 색상을 갖춘 shadcn 스타일 컬러 피커.
+- `@blueheartsworkshop/color-picker-core`: HSV/RGB/HEX 변환, 색상 문자열 파서, `ColorController`, EyeDropper·최근 색상 헬퍼.
+- `@blueheartsworkshop/color-picker-react`, `-vue`, `-svelte`: 채도/명도 영역, Hue·Alpha 슬라이더, HEX/RGB 입력, EyeDropper, 최근 색상을 갖춘 shadcn 스타일 컬러 피커.

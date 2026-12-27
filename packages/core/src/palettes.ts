@@ -2,7 +2,7 @@ import { clamp, hsvToRgb, rgbaToHex } from "./convert";
 import type { ColorPickerDirection } from "./i18n";
 
 export type ColorPickerVariant = "default" | "chrome" | "compact" | "circle" | "swatches" | "slider" | "wheel";
-export type PopoverSide = "bottom" | "top";
+export type PopoverSide = "bottom" | "top" | "left" | "right";
 export type PopoverAlign = "start" | "center" | "end";
 
 export interface SwatchGroup {
@@ -112,6 +112,24 @@ export function computePopoverPosition(
   const align = options.align ?? "start";
   const offset = options.sideOffset ?? 6;
   const pad = options.collisionPadding ?? 8;
+  const maxLeft = Math.max(pad, viewport.width - panel.width - pad);
+  const maxTop = Math.max(pad, viewport.height - panel.height - pad);
+
+  if (preferredSide === "left" || preferredSide === "right") {
+    const left = trigger.left - offset - panel.width;
+    const right = trigger.right + offset;
+    const fitsLeft = left >= pad;
+    const fitsRight = right + panel.width + pad <= viewport.width;
+    let side = preferredSide;
+    if (side === "right" && !fitsRight && fitsLeft) side = "left";
+    else if (side === "left" && !fitsLeft && fitsRight) side = "right";
+
+    let top = trigger.top;
+    if (align === "center") top += (trigger.height - panel.height) / 2;
+    else if (align === "end") top = trigger.bottom - panel.height;
+
+    return { top: clamp(top, pad, maxTop), left: clamp(side === "left" ? left : right, pad, maxLeft), side };
+  }
 
   const fitsBottom = trigger.bottom + offset + panel.height + pad <= viewport.height;
   const fitsTop = trigger.top - offset - panel.height - pad >= 0;
@@ -126,12 +144,50 @@ export function computePopoverPosition(
   if (align === "center") rawLeft = trigger.left + (trigger.width - panel.width) / 2;
   else if (align === "end") rawLeft = isRtl ? trigger.left : trigger.right - panel.width;
 
-  const maxLeft = Math.max(pad, viewport.width - panel.width - pad);
-  const maxTop = Math.max(pad, viewport.height - panel.height - pad);
-
   return {
     top: clamp(rawTop, pad, maxTop),
     left: clamp(rawLeft, pad, maxLeft),
     side,
+  };
+}
+
+/** Returns true when the current environment supports native CSS Anchor Positioning. */
+export function supportsCssAnchorPositioning(): boolean {
+  return (
+    typeof CSS !== "undefined" &&
+    typeof CSS.supports === "function" &&
+    CSS.supports("anchor-name: --cp") &&
+    CSS.supports("position-area: block-end")
+  );
+}
+
+/** Maps a popover `side` and `align` to a logical-only CSS Anchor `position-area` value. */
+export function getPopoverAnchorPositionArea(side: PopoverSide = "bottom", align: PopoverAlign = "start"): string {
+  if (side === "left" || side === "right") {
+    const primary = side === "left" ? "inline-start" : "inline-end";
+    const secondary = align === "center" ? "center" : align === "end" ? "span-block-start" : "span-block-end";
+    return `${primary} ${secondary}`;
+  }
+  const primary = side === "top" ? "block-start" : "block-end";
+  const secondary = align === "center" ? "center" : align === "end" ? "span-inline-start" : "span-inline-end";
+  return `${primary} ${secondary}`;
+}
+
+/** Returns inline CSS custom property maps for pairing a trigger and popover via CSS Anchor Positioning. */
+export function getPopoverAnchorStyles(
+  anchorName: string,
+  options: PopoverPositionOptions = {},
+): { triggerStyle: Record<string, string>; contentStyle: Record<string, string> } {
+  const normalizedName = anchorName.startsWith("--") ? anchorName : `--${anchorName}`;
+  const sideOffset = options.sideOffset ?? 6;
+  return {
+    triggerStyle: {
+      "--cp-anchor-name": normalizedName,
+    },
+    contentStyle: {
+      "--cp-anchor-name": normalizedName,
+      "--cp-position-area": getPopoverAnchorPositionArea(options.side, options.align),
+      "--cp-side-offset": `${sideOffset}px`,
+    },
   };
 }

@@ -9,8 +9,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@blueheart0/color-picker-core": "workspace:*",
-    "@blueheart0/color-picker-react": "workspace:*",
+    "@blueheartsworkshop/color-picker-core": "workspace:*",
+    "@blueheartsworkshop/color-picker-react": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

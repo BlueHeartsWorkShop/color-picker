@@ -13,13 +13,12 @@ import {
   getLocaleDirection,
   isEyeDropperSupported,
   pickWithEyeDropper,
-  pointToSV,
   pushRecentColor,
   stepChannelFromKey,
-  stepSVFromKey,
   toSafeCssColor,
-} from "@blueheart0/color-picker-core";
+} from "@blueheartsworkshop/color-picker-core";
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
+import ColorArea from "./ColorArea.vue";
 import ContrastBadge from "./ContrastBadge.vue";
 
 const props = withDefaults(
@@ -36,6 +35,9 @@ const props = withDefaults(
     labels?: Partial<ColorPickerLabels>;
     contrastAgainst?: string;
     name?: string;
+    showContrastCurve?: boolean;
+    contrastAlgorithm?: "wcag" | "apca";
+    compareColor?: string;
   }>(),
   {
     modelValue: undefined,
@@ -50,6 +52,9 @@ const props = withDefaults(
     labels: undefined,
     contrastAgainst: undefined,
     name: undefined,
+    showContrastCurve: false,
+    contrastAlgorithm: "wcag",
+    compareColor: undefined,
   },
 );
 const emit = defineEmits<{
@@ -64,15 +69,12 @@ const resolvedDir = computed(() => props.dir ?? (getLocaleDirection(props.locale
 const controller = new ColorController(props.modelValue ?? props.defaultValue);
 const snap = shallowRef<ColorSnapshot>(controller.snapshot);
 const hexInput = ref("");
-const area = ref<HTMLDivElement>();
 const eyeDropper = ref(false);
-const dragging = ref(false);
 let hexFocused = false;
 let emitted = "";
 
 const out = (s: ColorSnapshot) => formatSnapshot(s, props.outputFormat, props.enableAlpha);
 const currentOutput = computed(() => out(snap.value));
-const valueText = computed(() => l.value.describeColor(snap.value.hsva));
 
 const off = controller.subscribe((s) => {
   snap.value = s;
@@ -103,9 +105,6 @@ const channelLabel = (ch: "r" | "g" | "b") => (ch === "r" ? l.value.red : ch ===
 
 const hsva = computed(() => snap.value.hsva);
 const rgba = computed(() => snap.value.rgba);
-const areaBg = computed(
-  () => `linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(${hsva.value.h} 100% 50%))`,
-);
 const alphaBg = computed(
   () =>
     `linear-gradient(var(--cp-gradient-dir, to right),transparent,rgb(${rgba.value.r} ${rgba.value.g} ${rgba.value.b}))`,
@@ -123,44 +122,20 @@ function commit() {
   emit("changeEnd", next, controller.snapshot);
   emit("update:recentColors", pushRecentColor(props.recentColors, controller.snapshot.hex));
 }
-function moveTo(e: PointerEvent) {
-  const el = area.value;
-  if (!el) return;
-  const { s, v } = pointToSV(e.clientX, e.clientY, el.getBoundingClientRect());
+function onArea(s: number, v: number) {
   controller.setSV(s, v);
   push();
 }
-function onDown(e: PointerEvent) {
+function onAutoFix(hex: string) {
   if (props.disabled) return;
-  dragging.value = true;
-  const el = e.currentTarget as HTMLElement;
-  if (typeof el.setPointerCapture === "function") {
-    try {
-      el.setPointerCapture(e.pointerId);
-    } catch {
-      // Synthetic or unsupported pointer capture.
-    }
-  }
-  moveTo(e);
-}
-function onMove(e: PointerEvent) {
-  if (dragging.value && !props.disabled) moveTo(e);
-}
-function onUp() {
-  if (!dragging.value) return;
-  dragging.value = false;
+  const { a } = controller.snapshot.hsva;
+  if (!controller.setColor(hex)) return;
+  controller.setAlpha(a);
   commit();
 }
-function cancelDrag() {
-  dragging.value = false;
-}
-function onKey(e: KeyboardEvent) {
-  if (props.disabled) return;
-  const next = stepSVFromKey(e.key, hsva.value, e.shiftKey);
-  if (!next) return;
-  e.preventDefault();
-  controller.setSV(next.s, next.v);
-  commit();
+function restoreCompare() {
+  if (props.disabled || !props.compareColor) return;
+  if (controller.setColor(props.compareColor)) commit();
 }
 function onHue(e: Event) {
   controller.setHue(Number((e.target as HTMLInputElement).value));
@@ -243,33 +218,17 @@ function useRecent(c: string) {
   >
     <input v-if="name" type="hidden" :name="name" :value="currentOutput" />
 
-    <div
-      ref="area"
-      data-slot="area"
-      :data-dragging="dragging ? 'true' : undefined"
-      role="slider"
-      :aria-label="l.colorArea"
-      :aria-valuemin="0"
-      :aria-valuemax="100"
-      :aria-valuenow="Math.round(hsva.v * 100)"
-      :aria-valuetext="valueText"
-      :aria-disabled="disabled || undefined"
-      :tabindex="disabled ? -1 : 0"
-      class="cp-area"
-      :style="{ backgroundImage: areaBg }"
-      @pointerdown="onDown"
-      @pointermove="onMove"
-      @pointerup="onUp"
-      @pointercancel="cancelDrag"
-      @lostpointercapture="cancelDrag"
-      @keydown="onKey"
-    >
-      <span
-        data-slot="sv-thumb"
-        class="cp-sv-thumb"
-        :style="{ left: `${hsva.s * 100}%`, top: `${(1 - hsva.v) * 100}%`, backgroundColor: toSafeCssColor(snap.hex) }"
-      />
-    </div>
+    <ColorArea
+      :hsva="hsva"
+      :hex="snap.hex"
+      :disabled="disabled"
+      :locale="locale"
+      :labels="labels"
+      :show-contrast-curve="showContrastCurve"
+      :contrast-against="contrastAgainst"
+      @change="onArea"
+      @commit="commit"
+    />
 
     <input
       type="range"
@@ -328,7 +287,32 @@ function useRecent(c: string) {
           <path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z" />
         </svg>
       </button>
-      <span data-slot="swatch" class="cp-swatch">
+      <span v-if="compareColor" data-slot="compare-swatch" class="cp-swatch cp-compare-swatch">
+        <button
+          type="button"
+          data-slot="compare-before"
+          class="cp-swatch-fill"
+          :aria-label="l.selectColor(compareColor)"
+          :title="compareColor"
+          :disabled="disabled"
+          :style="{
+            right: '50%',
+            padding: 0,
+            border: 0,
+            borderRadius: 0,
+            outlineOffset: '-2px',
+            cursor: 'pointer',
+            backgroundColor: toSafeCssColor(compareColor),
+          }"
+          @click="restoreCompare"
+        />
+        <span
+          data-slot="compare-after"
+          class="cp-swatch-fill"
+          :style="{ left: '50%', borderRadius: 0, backgroundColor: toSafeCssColor(snap.rgbString) }"
+        />
+      </span>
+      <span v-else data-slot="swatch" class="cp-swatch">
         <span class="cp-swatch-fill" :style="{ backgroundColor: toSafeCssColor(snap.rgbString) }" />
       </span>
       <input
@@ -386,6 +370,9 @@ function useRecent(c: string) {
       :background="contrastAgainst"
       :locale="locale"
       :labels="labels"
+      :algorithm="contrastAlgorithm"
+      :auto-fix="!disabled"
+      @auto-fix="onAutoFix"
     />
 
     <div

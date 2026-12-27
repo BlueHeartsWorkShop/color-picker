@@ -17,8 +17,9 @@ import {
   type SwatchGroup,
   snapshotFrom,
   toSafeCssColor,
-} from "@blueheart0/color-picker-core";
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+} from "@blueheartsworkshop/color-picker-core";
+import type React from "react";
+import { forwardRef, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ColorPicker } from "./ColorPicker";
 import { cn } from "./cn";
 import {
@@ -55,33 +56,57 @@ export interface ColorInputProps {
   side?: PopoverSide;
   align?: PopoverAlign;
   className?: string;
+  id?: string;
+  readOnly?: boolean;
+  required?: boolean;
+  invalid?: boolean;
+  "aria-describedby"?: string;
+  onBlur?: React.FocusEventHandler<HTMLInputElement>;
+  onFocus?: React.FocusEventHandler<HTMLInputElement>;
+  sideOffset?: number;
+  collisionPadding?: number;
 }
 
-export function ColorInput({
-  value: controlledValue,
-  defaultValue = "#3B82F6",
-  onChange,
-  onChangeEnd,
-  variant = "chrome",
-  outputFormat = "hex",
-  enableAlpha = false,
-  disabled = false,
-  theme = "neutral",
-  locale = "en",
-  dir,
-  labels,
-  contrastAgainst,
-  name,
-  placeholder,
-  clearable = false,
-  copyable = false,
-  allowEmpty = false,
-  colors,
-  groups,
-  side = "bottom",
-  align = "start",
-  className,
-}: ColorInputProps) {
+export const ColorInput = forwardRef<HTMLInputElement, ColorInputProps>(function ColorInput(
+  {
+    value: controlledValue,
+    defaultValue: defaultValueProp,
+    onChange,
+    onChangeEnd,
+    variant = "chrome",
+    outputFormat = "hex",
+    enableAlpha = false,
+    disabled = false,
+    theme = "neutral",
+    locale = "en",
+    dir,
+    labels,
+    contrastAgainst,
+    name,
+    placeholder,
+    clearable = false,
+    copyable = false,
+    allowEmpty = false,
+    colors,
+    groups,
+    side = "bottom",
+    align = "start",
+    className,
+    id,
+    readOnly = false,
+    required = false,
+    invalid = false,
+    "aria-describedby": ariaDescribedBy,
+    onBlur,
+    onFocus,
+    sideOffset,
+    collisionPadding,
+  },
+  ref,
+) {
+  const defaultValue = defaultValueProp ?? "#3B82F6";
+  const resetValueRef = useRef(defaultValueProp ?? (allowEmpty ? "" : defaultValue));
+  const isControlled = controlledValue !== undefined;
   const [innerValue, setInnerValue] = useState(defaultValue);
   const [draft, setDraft] = useState(controlledValue ?? defaultValue);
   const [isOpen, setIsOpen] = useState(false);
@@ -105,6 +130,29 @@ export function ColorInput({
     if (!focused.current) setDraft(currentValue);
   }, [currentValue]);
 
+  useEffect(() => {
+    if (readOnly) setIsOpen(false);
+  }, [readOnly]);
+
+  useEffect(() => {
+    const form = rootRef.current?.closest("form");
+    if (!form || isControlled) return;
+    let timer: number | undefined;
+    const onReset = (e: Event) => {
+      // Deferred so that a later handler can still cancel the reset with preventDefault().
+      timer = window.setTimeout(() => {
+        if (e.defaultPrevented) return;
+        setInnerValue(resetValueRef.current);
+        setDraft(resetValueRef.current);
+      }, 0);
+    };
+    form.addEventListener("reset", onReset);
+    return () => {
+      form.removeEventListener("reset", onReset);
+      window.clearTimeout(timer);
+    };
+  }, [isControlled]);
+
   const setOpen = useCallback((next: boolean, restoreFocus = false) => {
     setIsOpen(next);
     if (!next && restoreFocus) triggerRef.current?.focus();
@@ -120,10 +168,20 @@ export function ColorInput({
       anchor.getBoundingClientRect(),
       { width: panelEl.offsetWidth || 256, height: panelEl.offsetHeight || 280 },
       { width: window.innerWidth, height: window.innerHeight },
-      { side, align, dir: effectiveDir },
+      { side, align, dir: effectiveDir, sideOffset, collisionPadding },
     );
     setCoords(pos);
-  }, [side, align, resolvedDir]);
+  }, [side, align, resolvedDir, sideOffset, collisionPadding]);
+
+  useEffect(() => {
+    if (!isOpen || !rendered || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => updatePosition());
+    // The root is the positioning anchor, so it is observed along with the trigger and panel.
+    for (const el of [rootRef.current, triggerRef.current, panelRef.current]) {
+      if (el) observer.observe(el);
+    }
+    return () => observer.disconnect();
+  }, [isOpen, rendered, updatePosition]);
 
   useEffect(() => {
     if (isOpen) {
@@ -227,6 +285,7 @@ export function ColorInput({
   }, [isOpen, setOpen, updatePosition]);
 
   const emitValue = (next: string, snap?: ColorSnapshot, commit = false) => {
+    if (readOnly) return;
     if (controlledValue === undefined) setInnerValue(next);
     onChange?.(next, snap);
     if (commit) onChangeEnd?.(next, snap);
@@ -249,10 +308,12 @@ export function ColorInput({
     const common = {
       value: pickerValue,
       onChange: (v: string, s: ColorSnapshot) => emitValue(v, s, false),
-      onChangeEnd: (v: string, s: ColorSnapshot) => onChangeEnd?.(v, s),
+      onChangeEnd: (v: string, s: ColorSnapshot) => {
+        if (!readOnly) onChangeEnd?.(v, s);
+      },
       outputFormat,
       theme,
-      disabled,
+      disabled: disabled || readOnly,
       locale,
       dir: resolvedDir,
       labels,
@@ -276,9 +337,21 @@ export function ColorInput({
   };
 
   return (
-    <div ref={rootRef} data-slot="color-input" dir={resolvedDir} className={cn("cp-color-input-root", className)}>
+    <div
+      ref={rootRef}
+      data-slot="color-input"
+      data-invalid={invalid ? "" : undefined}
+      data-readonly={readOnly ? "" : undefined}
+      dir={resolvedDir}
+      className={cn("cp-color-input-root", className)}
+    >
       {name && <input type="hidden" name={name} value={currentValue} />}
-      <div className="cp-input-group" data-disabled={disabled ? "true" : undefined}>
+      <div
+        className="cp-input-group"
+        data-disabled={disabled ? "true" : undefined}
+        data-invalid={invalid ? "" : undefined}
+        data-readonly={readOnly ? "" : undefined}
+      >
         <button
           ref={triggerRef}
           type="button"
@@ -287,7 +360,7 @@ export function ColorInput({
           aria-expanded={isOpen}
           aria-controls={isOpen ? dialogId : undefined}
           aria-label={parsed ? `${t.openPicker}: ${currentValue}` : t.emptyColor}
-          disabled={disabled}
+          disabled={disabled || readOnly}
           className="cp-input-swatch-btn"
           onClick={() => setOpen(!isOpen)}
         >
@@ -299,17 +372,25 @@ export function ColorInput({
         </button>
 
         <input
+          ref={ref}
+          id={id}
           data-slot="color-input-field"
           aria-label={t.formatValue(outputFormat)}
+          aria-invalid={invalid || undefined}
+          aria-describedby={ariaDescribedBy}
+          readOnly={readOnly}
+          required={required}
           value={draft}
           placeholder={placeholder ?? (outputFormat === "hex" ? "#3B82F6" : `${outputFormat}(...)`)}
           disabled={disabled}
           spellCheck={false}
           className="cp-input-field"
-          onFocus={() => {
+          onFocus={(e) => {
             focused.current = true;
+            onFocus?.(e);
           }}
           onChange={(e) => {
+            if (readOnly) return;
             const raw = e.target.value;
             setDraft(raw);
             if (raw.trim() === "" && allowEmpty) {
@@ -322,8 +403,10 @@ export function ColorInput({
               emitValue(formatSnapshot(snap, outputFormat, enableAlpha), snap, false);
             }
           }}
-          onBlur={() => {
+          onBlur={(e) => {
             focused.current = false;
+            onBlur?.(e);
+            if (readOnly) return;
             if (draft.trim() === "" && allowEmpty) {
               setDraft("");
               emitValue("", undefined, true);
@@ -340,7 +423,7 @@ export function ColorInput({
             }
           }}
           onKeyDown={(e) => {
-            if (e.key === "Enter") {
+            if (e.key === "Enter" && !readOnly) {
               focused.current = false;
               const nextParsed = parseColor(draft);
               if (nextParsed) {
@@ -372,7 +455,7 @@ export function ColorInput({
           </button>
         )}
 
-        {clearable && currentValue && (
+        {clearable && currentValue && !readOnly && (
           <button
             type="button"
             data-slot="color-input-clear"
@@ -412,4 +495,6 @@ export function ColorInput({
       )}
     </div>
   );
-}
+});
+
+ColorInput.displayName = "ColorInput";

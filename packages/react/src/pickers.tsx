@@ -16,7 +16,7 @@ import {
   SWATCH_GROUPS,
   type SwatchGroup,
   toSafeCssColor,
-} from "@blueheart0/color-picker-core";
+} from "@blueheartsworkshop/color-picker-core";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "./cn";

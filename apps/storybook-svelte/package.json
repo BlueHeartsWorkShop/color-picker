@@ -8,8 +8,8 @@
     "typecheck": "svelte-check --tsconfig ./tsconfig.json"
   },
   "dependencies": {
-    "@blueheart0/color-picker-svelte": "workspace:*",
-    "@blueheart0/color-picker-core": "workspace:*",
+    "@blueheartsworkshop/color-picker-svelte": "workspace:*",
+    "@blueheartsworkshop/color-picker-core": "workspace:*",
     "svelte": "^5.62.0"
   },
   "devDependencies": {

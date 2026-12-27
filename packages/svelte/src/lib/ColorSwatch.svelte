@@ -1,5 +1,5 @@
 <script lang="ts">
-import { toSafeCssColor } from "@blueheart0/color-picker-core";
+import { toSafeCssColor } from "@blueheartsworkshop/color-picker-core";
 
 export let color: string;
 export let circle = false;

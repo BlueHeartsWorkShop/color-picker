@@ -7,7 +7,7 @@ import {
   type ColorPickerTheme,
   type ColorSnapshot,
   getLocaleDirection,
-} from "@blueheart0/color-picker-core";
+} from "@blueheartsworkshop/color-picker-core";
 import { computed } from "vue";
 import AlphaSlider from "./AlphaSlider.vue";
 import ColorArea from "./ColorArea.vue";

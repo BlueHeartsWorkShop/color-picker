@@ -9,7 +9,7 @@ import {
   type ColorSnapshot,
   getLabels,
   getLocaleDirection,
-} from "@blueheart0/color-picker-core";
+} from "@blueheartsworkshop/color-picker-core";
 import { computed, ref, watch } from "vue";
 import ColorSwatch from "./ColorSwatch.vue";
 import SwatchGrid from "./SwatchGrid.vue";

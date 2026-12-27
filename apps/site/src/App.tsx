@@ -13,35 +13,34 @@ import {
   ColorSwatch,
   CompactColorPicker,
   ContrastBadge,
-  formatHsl,
-  formatOklch,
-  formatRgb,
+  GradientColorPicker,
   getLocaleDirection,
   HueSlider,
   parseColor,
-  rgbaToHex,
+  parseColorToOklch,
   rgbToHsv,
-  rgbToOklch,
   SliderColorPicker,
   SwatchesColorPicker,
+  snapshotFrom,
   WheelColorPicker,
-} from "@blueheart0/color-picker-react";
+} from "@blueheartsworkshop/color-picker-react";
 import { type KeyboardEvent, useEffect, useMemo, useState } from "react";
 
 type Lang = "en" | "ko";
 type Scheme = "light" | "system" | "dark";
 type DemoTab = "react" | "vue" | "svelte";
-type SnippetTab = "react" | "vue" | "svelte" | "core";
-type ShowcaseVariant = ColorPickerVariant | "color-input" | "popover" | "custom";
+type SnippetTab = "react" | "vue" | "svelte" | "wc" | "core";
+type ShowcaseVariant = ColorPickerVariant | "gradient" | "color-input" | "popover" | "custom";
 type DirectionChoice = "auto" | ColorPickerDirection;
 
 const THEMES: readonly ColorPickerTheme[] = ["neutral", "ocean", "emerald", "amber", "rose"];
-const LOCALES: readonly ColorPickerLocale[] = ["en", "ko", "ja", "zh", "ar"];
+const LOCALES: readonly ColorPickerLocale[] = ["en", "ko", "ja", "zh", "ar", "es", "fr", "de", "pt"];
 const DIRECTIONS: readonly DirectionChoice[] = ["auto", "ltr", "rtl"];
 const VARIANTS: readonly { id: ShowcaseVariant; label: string; story: string }[] = [
   { id: "default", label: "Default", story: "colorpicker--default" },
   { id: "chrome", label: "Chrome", story: "colorpicker--chrome" },
   { id: "wheel", label: "Wheel", story: "colorpicker--wheel" },
+  { id: "gradient", label: "Gradient", story: "colorpicker--gradient" },
   { id: "color-input", label: "ColorInput", story: "colorpicker--color-input-field" },
   { id: "compact", label: "Compact", story: "colorpicker--compact" },
   { id: "circle", label: "Circle", story: "colorpicker--circle" },
@@ -52,7 +51,8 @@ const VARIANTS: readonly { id: ShowcaseVariant; label: string; story: string }[]
 ];
 const SWATCHES = ["#336699", "#7C3AED", "#10B981", "#F59E0B", "#EF4444", "#111827"];
 const DEMO_TABS: readonly DemoTab[] = ["react", "vue", "svelte"];
-const SNIPPET_TABS: readonly SnippetTab[] = ["react", "vue", "svelte", "core"];
+const SNIPPET_TABS: readonly SnippetTab[] = ["react", "vue", "svelte", "wc", "core"];
+const WIDE_FORMAT_RE = /^\s*(?:color\(\s*display-p3|oklch\()/i;
 
 function handleTabListKeyDown<T extends string>(
   event: KeyboardEvent<HTMLDivElement>,
@@ -78,7 +78,7 @@ function handleTabListKeyDown<T extends string>(
 
 const COPY = {
   en: {
-    lead: "A shadcn-style color picker toolkit: 17 symmetric components (7 presets, ColorInput & Popover, 8 composable primitives) with OKLCH, WCAG contrast, and EN/KO/JA/ZH/AR (RTL) i18n across React, Vue 3, and Svelte.",
+    lead: "A shadcn-style color picker toolkit: symmetric presets, GradientColorPicker, headless compound primitives (ColorPickerRoot/ColorPickerChannelSlider), Display-P3 wide gamut, WCAG/APCA contrast contours + Auto-Fix, Web Components (@blueheartsworkshop/color-picker-wc), and 9 locales (EN/KO/JA/ZH/AR/ES/FR/DE/PT; AR RTL) across React, Vue 3, and Svelte.",
     nav: { playground: "Playground", variants: "Variants", api: "API", theming: "Theming" },
     scheme: { light: "Light", system: "System", dark: "Dark" },
     toggleLang: "한국어",
@@ -87,15 +87,21 @@ const COPY = {
       variant: "Picker layout",
       alpha: "Enable alpha",
       disabled: "Disabled",
+      curves: "AA/AAA contours",
       theme: "Theme preset",
       locale: "Locale",
       dir: "Direction (dir)",
       dirAuto: "Auto",
       presets: "Quick presets",
+      widePreset: "Try Wide-Gamut P3",
       inspector: "Color values",
+      gradientCss: "Gradient CSS",
+      setCompare: "Set compare",
+      srgbGamut: "sRGB gamut",
+      p3Gamut: "Wide-Gamut (Display-P3)",
       copy: "Copy",
       copied: "Copied",
-      hint: "Drag or use Arrow/Home/End/PageUp/PageDown inside the saturation/brightness area. Type #abc or #abcdef freely without premature overwriting.",
+      hint: "Drag or use Arrow/Home/End/PageUp/PageDown inside the saturation/brightness area. Type #abc or oklch(...) freely without premature overwriting.",
       vueNote: "Live Vue 3 component served from Storybook, synced to the current site color scheme.",
       svelteNote: "Live Svelte component served from Storybook, synced to the current site color scheme.",
     },
@@ -105,7 +111,7 @@ const COPY = {
     },
     variants: {
       title: "Pickers & Composable Primitives",
-      desc: "Import only the preset you need, or compose your own picker from the exported building blocks (tree-shakeable).",
+      desc: "Import only the preset you need, compose your own headless picker with ColorPickerRoot, or drop in framework-agnostic Web Components.",
     },
     api: {
       title: "API & Core utilities",
@@ -118,10 +124,10 @@ const COPY = {
       title: "Theming & Dark mode",
       desc: "Override any --cp-* custom property or let it inherit shadcn/ui variables (--popover, --background, --border, --input, --ring, --radius).",
     },
-    footer: "MIT License © blueheart0",
+    footer: "MIT License © BlueHeartsWorkShop",
   },
   ko: {
-    lead: "단일 코어 위에 17종 대칭 컴포넌트(프리셋 7종, ColorInput · Popover 2종, 조합형 프리미티브 8종), OKLCH, WCAG 대비 배지, EN/KO/JA/ZH/AR(RTL) i18n을 담은 React · Vue 3 · Svelte shadcn 스타일 컬러 피커 툴킷입니다.",
+    lead: "단일 코어 위에 대칭 프리셋, GradientColorPicker, 헤드리스 조합형 프리미티브(ColorPickerRoot/ColorPickerChannelSlider), Display-P3 광색역, WCAG/APCA 대비 등고선 · Auto-Fix, Web Components(@blueheartsworkshop/color-picker-wc), 9개 언어(EN/KO/JA/ZH/AR/ES/FR/DE/PT · AR 자동 RTL)를 담은 React · Vue 3 · Svelte shadcn 스타일 컬러 피커 툴킷입니다.",
     nav: { playground: "플레이그라운드", variants: "변형 목록", api: "API", theming: "테마" },
     scheme: { light: "라이트", system: "시스템", dark: "다크" },
     toggleLang: "English",
@@ -130,15 +136,21 @@ const COPY = {
       variant: "피커 형태",
       alpha: "알파(투명도) 사용",
       disabled: "비활성화",
+      curves: "AA/AAA 대비 등고선",
       theme: "테마 프리셋",
       locale: "언어 (locale)",
       dir: "방향 (dir)",
       dirAuto: "자동",
       presets: "빠른 색상",
+      widePreset: "Display-P3 광색역 테스트",
       inspector: "색상 값",
+      gradientCss: "그라디언트 CSS",
+      setCompare: "비교 색상 저장",
+      srgbGamut: "sRGB 색역",
+      p3Gamut: "광색역 (Display-P3)",
       copy: "복사",
       copied: "복사됨",
-      hint: "채도/명도 영역에서 드래그하거나 방향키·Home·End·PageUp·PageDown으로 조작할 수 있습니다. #abc 같은 중간 값 입력 시 포커스 중에는 강제 치환되지 않습니다.",
+      hint: "채도/명도 영역에서 드래그하거나 방향키·Home·End·PageUp·PageDown으로 조작할 수 있습니다. #abc나 oklch(...) 입력 시 포커스 중에는 강제 치환되지 않습니다.",
       vueNote: "Storybook에서 빌드된 실제 Vue 3 컴포넌트이며 사이트 다크/라이트 모드와 자동 동기화됩니다.",
       svelteNote: "Storybook에서 빌드된 실제 Svelte 컴포넌트이며 사이트 다크/라이트 모드와 자동 동기화됩니다.",
     },
@@ -148,7 +160,7 @@ const COPY = {
     },
     variants: {
       title: "피커 변형 및 조합형 프리미티브",
-      desc: "원하는 프리셋 컴포넌트만 골라 쓰거나, 프리미티브를 조합해 커스텀 피커를 직접 구성할 수 있습니다.",
+      desc: "원하는 프리셋 컴포넌트만 골라 쓰거나, ColorPickerRoot로 헤드리스 커스텀 피커를 조립하거나, Web Components로 프레임워크 없이 사용할 수 있습니다.",
     },
     api: {
       title: "API 및 코어 유틸리티",
@@ -161,7 +173,7 @@ const COPY = {
       title: "테마 및 다크 모드",
       desc: "--cp-* 커스텀 프로퍼티를 직접 재정의하거나 shadcn/ui 토큰(--popover, --background, --border, --input, --ring, --radius)을 그대로 상속할 수 있습니다.",
     },
-    footer: "MIT 라이선스 © blueheart0",
+    footer: "MIT 라이선스 © BlueHeartsWorkShop",
   },
 } as const;
 
@@ -256,9 +268,13 @@ export function App() {
   const [variant, setVariant] = useState<ShowcaseVariant>("chrome");
   const [snippetTab, setSnippetTab] = useState<SnippetTab>("react");
   const [color, setColor] = useState("#336699");
+  const [compareColor, setCompareColor] = useState("#336699");
+  const [gradient, setGradient] = useState("linear-gradient(90deg, #336699 0%, #7C3AED 50%, #10B981 100%)");
   const [recent, setRecent] = useState<string[]>(["#336699", "#7C3AED", "#10B981", "#F59E0B"]);
   const [enableAlpha, setEnableAlpha] = useState(true);
   const [disabled, setDisabled] = useState(false);
+  const [showContrastCurve, setShowContrastCurve] = useState(true);
+  const [contrastAlgorithm, setContrastAlgorithm] = useState<"wcag" | "apca">("wcag");
   const [theme, setTheme] = useState<ColorPickerTheme>("neutral");
   const [pickerLocale, setPickerLocale] = useState<ColorPickerLocale>(lang);
   const [pickerDir, setPickerDir] = useState<DirectionChoice>("auto");
@@ -293,16 +309,18 @@ export function App() {
   const parsed = useMemo(() => {
     const rgba = parseColor(color) ?? { r: 51, g: 102, b: 153, a: 1 };
     const hsva = rgbToHsv(rgba);
-    const l = hsva.v * (1 - hsva.s / 2);
-    const sl = l === 0 || l === 1 ? 0 : (hsva.v - l) / Math.min(l, 1 - l);
-    const oklch = rgbToOklch(rgba, hsva.h);
+    const wideOklch = WIDE_FORMAT_RE.test(color) ? (parseColorToOklch(color, hsva.h) ?? undefined) : undefined;
+    const snap = snapshotFrom(hsva, wideOklch);
     return {
-      rgba,
-      hsva,
-      hex: rgbaToHex(rgba, enableAlpha),
-      rgb: formatRgb(rgba),
-      hsl: formatHsl({ h: hsva.h, s: sl, l, a: rgba.a }),
-      oklch: formatOklch(oklch),
+      rgba: snap.rgba,
+      hsva: snap.hsva,
+      hex: enableAlpha ? snap.hexa : snap.hex,
+      hex6: snap.hex,
+      rgb: snap.rgbString,
+      hsl: snap.hslString,
+      oklch: snap.oklchString,
+      p3: snap.p3String,
+      inSrgbGamut: snap.inSrgbGamut,
     };
   }, [color, enableAlpha]);
 
@@ -322,6 +340,8 @@ export function App() {
         return "ChromeColorPicker";
       case "wheel":
         return "WheelColorPicker";
+      case "gradient":
+        return "GradientColorPicker";
       case "color-input":
         return "ColorInput";
       case "compact":
@@ -354,7 +374,6 @@ export function App() {
     const popAttr = variant === "popover" ? ' variant="chrome"' : "";
     const localeAttr = pickerLocale === "en" ? "" : ` locale="${pickerLocale}"`;
     const dirAttr = pickerDir === "auto" ? "" : ` dir="${pickerDir}"`;
-    const customDir = pickerDir === "auto" ? (getLocaleDirection(pickerLocale) === "rtl" ? ' dir="rtl"' : "") : dirAttr;
     const contrastAttr =
       variant === "default" ||
       variant === "chrome" ||
@@ -365,59 +384,116 @@ export function App() {
         : "";
     const contrastVue = contrastAttr ? ` contrast-against="${contrastBg}"` : "";
     const inputAttr = variant === "color-input" ? ' name="color" clearable copyable' : "";
-    if (variant === "custom") {
+    if (variant === "gradient") {
+      const gAlphaAttr = enableAlpha ? " enableAlpha" : "";
+      const gAlphaVue = enableAlpha ? " enable-alpha" : "";
       return {
-        react: `import { ColorArea, ColorController, ColorSwatch, HueSlider } from "@blueheart0/color-picker-react";
-import "@blueheart0/color-picker-react/styles.css";
+        react: `import { useState } from "react";
+import { GradientColorPicker } from "@blueheartsworkshop/color-picker-react";
+import "@blueheartsworkshop/color-picker-react/styles.css";
 
-// Compose your own layout from tree-shakeable primitives:
-<div className="cp-root"${customDir}>
-  <ColorArea hsva={snap.hsva} hex={snap.hex}${localeAttr} onChange={(s, v) => controller.setSV(s, v)} />
-  <div className="cp-row">
-    <ColorSwatch color={snap.hex} circle />
-    <HueSlider hue={snap.hsva.h}${localeAttr} onChange={(h) => controller.setHue(h)} />
-  </div>
-</div>`,
+export function Example() {
+  const [gradient, setGradient] = useState("${gradient}");
+
+  return (
+    <GradientColorPicker
+      value={gradient}
+      onChange={setGradient}${gAlphaAttr}${disAttr}${themeAttr}${localeAttr}${dirAttr}
+    />
+  );
+}`,
         vue: `<script setup lang="ts">
-import { ColorArea, ColorSwatch, HueSlider } from "@blueheart0/color-picker-vue";
-import "@blueheart0/color-picker-vue/styles.css";
+import { ref } from "vue";
+import { GradientColorPicker } from "@blueheartsworkshop/color-picker-vue";
+import "@blueheartsworkshop/color-picker-vue/styles.css";
+
+const gradient = ref("${gradient}");
 </script>
 
 <template>
-  <div class="cp-root"${customDir}>
-    <ColorArea :hsva="snap.hsva" :hex="snap.hex"${localeAttr} @change="(s, v) => controller.setSV(s, v)" />
-    <div class="cp-row">
-      <ColorSwatch :color="snap.hex" circle />
-      <HueSlider :hue="snap.hsva.h"${localeAttr} @change="(h) => controller.setHue(h)" />
-    </div>
-  </div>
+  <GradientColorPicker
+    v-model="gradient"${gAlphaVue}${disAttr}${themeAttr}${localeAttr}${dirAttr}
+  />
 </template>`,
         svelte: `<script lang="ts">
-  import { ColorArea, ColorSwatch, HueSlider } from "@blueheart0/color-picker-svelte";
-  import "@blueheart0/color-picker-svelte/styles.css";
+  import { GradientColorPicker } from "@blueheartsworkshop/color-picker-svelte";
+  import "@blueheartsworkshop/color-picker-svelte/styles.css";
+
+  let gradient = "${gradient}";
 </script>
 
-<div class="cp-root"${customDir}>
-  <ColorArea hsva={snap.hsva} hex={snap.hex}${localeAttr} on:change={(e) => controller.setSV(e.detail.s, e.detail.v)} />
-  <div class="cp-row">
-    <ColorSwatch color={snap.hex} circle />
-    <HueSlider hue={snap.hsva.h}${localeAttr} on:change={(e) => controller.setHue(e.detail)} />
-  </div>
-</div>`,
-        core: `import { ColorController, describeColor, getContrastReport, getLocaleDirection } from "@blueheart0/color-picker-core";
+<GradientColorPicker
+  bind:value={gradient}${gAlphaAttr}${disAttr}${themeAttr}${localeAttr}${dirAttr}
+/>`,
+        wc: `<script type="module">
+  import "@blueheartsworkshop/color-picker-wc";
+</script>
+
+<cp-gradient-picker
+  value="${gradient}"${enableAlpha ? " enable-alpha" : ""}${disAttr}${themeAttr}${localeAttr}${dirAttr}
+></cp-gradient-picker>`,
+        core: `import { GradientController } from "@blueheartsworkshop/color-picker-core";
+
+const controller = new GradientController("${gradient}");
+controller.subscribe((snap) => console.log(snap.css, snap.value.stops));
+controller.setType("radial");`,
+      };
+    }
+    if (variant === "custom") {
+      return {
+        react: `import { ColorPickerChannelSlider, ColorPickerRoot } from "@blueheartsworkshop/color-picker-react";
+import "@blueheartsworkshop/color-picker-react/styles.css";
+
+// Compound / headless unstyled composition:
+<ColorPickerRoot defaultValue="${parsed.hex}" unstyled${localeAttr}${dirAttr}>
+  <ColorPickerChannelSlider channel="hue" />
+  <ColorPickerChannelSlider channel="lightness" />
+  <ColorPickerChannelSlider channel="chroma" />
+</ColorPickerRoot>`,
+        vue: `<script setup lang="ts">
+import { ColorPickerChannelSlider, ColorPickerRoot } from "@blueheartsworkshop/color-picker-vue";
+import "@blueheartsworkshop/color-picker-vue/styles.css";
+</script>
+
+<template>
+  <ColorPickerRoot default-value="${parsed.hex}" :unstyled="true"${localeAttr}${dirAttr}>
+    <ColorPickerChannelSlider channel="hue" />
+    <ColorPickerChannelSlider channel="lightness" />
+    <ColorPickerChannelSlider channel="chroma" />
+  </ColorPickerRoot>
+</template>`,
+        svelte: `<script lang="ts">
+  import { ColorPickerChannelSlider, ColorPickerRoot } from "@blueheartsworkshop/color-picker-svelte";
+  import "@blueheartsworkshop/color-picker-svelte/styles.css";
+</script>
+
+<ColorPickerRoot value="${parsed.hex}" unstyled${localeAttr}${dirAttr}>
+  <ColorPickerChannelSlider channel="hue" />
+  <ColorPickerChannelSlider channel="lightness" />
+  <ColorPickerChannelSlider channel="chroma" />
+</ColorPickerRoot>`,
+        wc: `<script type="module">
+  import "@blueheartsworkshop/color-picker-wc";
+</script>
+
+<cp-color-picker value="${parsed.hex}"${enableAlpha ? " enable-alpha" : ""}${localeAttr}${dirAttr}></cp-color-picker>
+<cp-color-input value="${parsed.hex}" clearable copyable${localeAttr}${dirAttr}></cp-color-input>
+<cp-gradient-picker value="${gradient}"></cp-gradient-picker>`,
+        core: `import { ColorController, describeColor, getApcaReport, getContrastReport, getLocaleDirection } from "@blueheartsworkshop/color-picker-core";
 
 const controller = new ColorController("${parsed.hex}");
 controller.subscribe((snap) => {
-  console.log(snap.oklchString, describeColor(snap.hsva, "${pickerLocale}"), getLocaleDirection("${pickerLocale}"));
-  console.log(getContrastReport(snap.hex, "${contrastBg}"));
-});
-controller.setHsl(210, 50, 40);`,
+  console.log(snap.oklchString, snap.p3String, snap.inSrgbGamut);
+  console.log(describeColor(snap.hsva, "${pickerLocale}"), getLocaleDirection("${pickerLocale}"));
+  console.log(getContrastReport(snap.hex, "${contrastBg}"), getApcaReport(snap.hex, "${contrastBg}"));
+});`,
       };
     }
+    const wcTag = variant === "color-input" ? "cp-color-input" : "cp-color-picker";
     return {
       react: `import { useState } from "react";
-import { ${componentName} } from "@blueheart0/color-picker-react";
-import "@blueheart0/color-picker-react/styles.css";
+import { ${componentName} } from "@blueheartsworkshop/color-picker-react";
+import "@blueheartsworkshop/color-picker-react/styles.css";
 
 export function Example() {
   const [color, setColor] = useState("${parsed.hex}");
@@ -431,8 +507,8 @@ export function Example() {
 }`,
       vue: `<script setup lang="ts">
 import { ref } from "vue";
-import { ${componentName} } from "@blueheart0/color-picker-vue";
-import "@blueheart0/color-picker-vue/styles.css";
+import { ${componentName} } from "@blueheartsworkshop/color-picker-vue";
+import "@blueheartsworkshop/color-picker-vue/styles.css";
 
 const color = ref("${parsed.hex}");
 </script>
@@ -443,8 +519,8 @@ const color = ref("${parsed.hex}");
   />
 </template>`,
       svelte: `<script lang="ts">
-  import { ${componentName} } from "@blueheart0/color-picker-svelte";
-  import "@blueheart0/color-picker-svelte/styles.css";
+  import { ${componentName} } from "@blueheartsworkshop/color-picker-svelte";
+  import "@blueheartsworkshop/color-picker-svelte/styles.css";
 
   let color = "${parsed.hex}";
 </script>
@@ -452,15 +528,23 @@ const color = ref("${parsed.hex}");
 <${componentName}
   bind:value={color}${popAttr}${inputAttr}${alphaAttr}${disAttr}${themeAttr}${localeAttr}${dirAttr}${contrastAttr}
 />`,
-      core: `import { ColorController, describeColor, getContrastReport, getLocaleDirection } from "@blueheart0/color-picker-core";
+      wc: `<script type="module">
+  import "@blueheartsworkshop/color-picker-wc";
+</script>
+
+<${wcTag}
+  value="${parsed.hex}"${variant === "color-input" ? " clearable copyable" : ""}${enableAlpha ? " enable-alpha" : ""}${disAttr}${themeAttr}${localeAttr}${dirAttr}
+></${wcTag}>`,
+      core: `import { ColorController, describeColor, getApcaReport, getContrastReport, getLocaleDirection } from "@blueheartsworkshop/color-picker-core";
 
 const controller = new ColorController("${parsed.hex}");
 controller.subscribe((snap) => {
-  console.log(snap.hex, snap.rgbString, snap.hslString, snap.oklchString);
-  console.log(describeColor(snap.hsva, "${pickerLocale}"), getLocaleDirection("${pickerLocale}"), getContrastReport(snap.hex, "${contrastBg}"));
+  console.log(snap.hex, snap.rgbString, snap.hslString, snap.oklchString, snap.p3String, snap.inSrgbGamut);
+  console.log(describeColor(snap.hsva, "${pickerLocale}"), getLocaleDirection("${pickerLocale}"));
+  console.log(getContrastReport(snap.hex, "${contrastBg}"), getApcaReport(snap.hex, "${contrastBg}"));
 });`,
     };
-  }, [parsed, variant, componentName, enableAlpha, disabled, theme, pickerLocale, pickerDir, contrastBg]);
+  }, [parsed, variant, componentName, gradient, enableAlpha, disabled, theme, pickerLocale, pickerDir, contrastBg]);
 
   const activeVariantMeta = VARIANTS.find((v) => v.id === variant) ?? VARIANTS[0];
   const iframeStory = variant === "default" && enableAlpha ? "colorpicker--with-alpha" : activeVariantMeta.story;
@@ -498,6 +582,18 @@ controller.subscribe((snap) => {
             locale={pickerLocale}
             dir={resolvedDirProp}
             contrastAgainst={contrastBg}
+          />
+        );
+      case "gradient":
+        return (
+          <GradientColorPicker
+            value={gradient}
+            onChange={setGradient}
+            enableAlpha={enableAlpha}
+            disabled={disabled}
+            theme={theme}
+            locale={pickerLocale}
+            dir={resolvedDirProp}
           />
         );
       case "color-input":
@@ -597,6 +693,9 @@ controller.subscribe((snap) => {
             locale={pickerLocale}
             dir={resolvedDirProp}
             contrastAgainst={contrastBg}
+            showContrastCurve={showContrastCurve}
+            contrastAlgorithm={contrastAlgorithm}
+            compareColor={compareColor}
             recentColors={recent}
             onRecentColorsChange={setRecent}
           />
@@ -616,7 +715,7 @@ controller.subscribe((snap) => {
               <span className="brand-dot" style={{ background: parsed.rgb }} aria-hidden="true" />
               <span>color-picker</span>
             </a>
-            <span className="version-badge">v0.4.3</span>
+            <span className="version-badge">v0.5.0</span>
           </div>
 
           <nav className="site-nav" aria-label="Primary">
@@ -625,10 +724,14 @@ controller.subscribe((snap) => {
             <a href="#api">{t.nav.api}</a>
             <a href="#theming">{t.nav.theming}</a>
             <a href={`${base}storybook/react/`}>Storybook</a>
-            <a href="https://github.com/blueheart0/color-picker" target="_blank" rel="noreferrer">
+            <a href="https://github.com/BlueHeartsWorkShop/color-picker" target="_blank" rel="noreferrer">
               GitHub
             </a>
-            <a href="https://www.npmjs.com/package/@blueheart0/color-picker-react" target="_blank" rel="noreferrer">
+            <a
+              href="https://www.npmjs.com/package/@blueheartsworkshop/color-picker-react"
+              target="_blank"
+              rel="noreferrer"
+            >
               npm
             </a>
           </nav>
@@ -756,6 +859,14 @@ controller.subscribe((snap) => {
                   <input type="checkbox" checked={disabled} onChange={(e) => setDisabled(e.target.checked)} />
                   <span>{t.playground.disabled}</span>
                 </label>
+                <label className="check-label">
+                  <input
+                    type="checkbox"
+                    checked={showContrastCurve}
+                    onChange={(e) => setShowContrastCurve(e.target.checked)}
+                  />
+                  <span>{t.playground.curves}</span>
+                </label>
               </div>
 
               <div className="control-row">
@@ -824,6 +935,13 @@ controller.subscribe((snap) => {
                       }}
                     />
                   ))}
+                  <button type="button" className="btn-xs" onClick={() => setColor("oklch(0.75 0.28 145)")}>
+                    {t.playground.widePreset}
+                  </button>
+                  <button type="button" className="btn-xs" onClick={() => setCompareColor(parsed.hex6)}>
+                    <span className="compare-swatch" style={{ background: compareColor }} aria-hidden="true" />
+                    <span style={{ marginLeft: "6px" }}>{t.playground.setCompare}</span>
+                  </button>
                 </div>
               </div>
 
@@ -832,43 +950,78 @@ controller.subscribe((snap) => {
 
             <div className="side-stack">
               <div className="card">
-                <div className="card-title">{t.playground.inspector}</div>
-                <div className="value-list">
-                  {[
-                    ["HEX", parsed.hex],
-                    ["RGB", parsed.rgb],
-                    ["HSL", parsed.hsl],
-                    ["OKLCH", parsed.oklch],
-                  ].map(([label, val]) => (
-                    <div key={label} className="value-row">
-                      <span className="value-label">{label}</span>
-                      <code className="value-code">{val}</code>
-                      <button type="button" className="btn-xs" onClick={() => copy(label, val)}>
-                        {copiedKey === label ? t.playground.copied : t.playground.copy}
+                <div className="card-title" style={{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
+                  <span>{variant === "gradient" ? t.playground.gradientCss : t.playground.inspector}</span>
+                  {variant !== "gradient" && (
+                    <span className={`gamut-badge ${parsed.inSrgbGamut ? "" : "is-wide"}`}>
+                      {parsed.inSrgbGamut ? t.playground.srgbGamut : t.playground.p3Gamut}
+                    </span>
+                  )}
+                </div>
+                {variant === "gradient" ? (
+                  <div className="value-list">
+                    <div className="gradient-strip" style={{ background: gradient }} aria-hidden="true" />
+                    <div className="value-row">
+                      <span className="value-label">CSS</span>
+                      <code className="value-code">{gradient}</code>
+                      <button type="button" className="btn-xs" onClick={() => copy("gradient", gradient)}>
+                        {copiedKey === "gradient" ? t.playground.copied : t.playground.copy}
                       </button>
                     </div>
-                  ))}
-                </div>
-                <div style={{ marginTop: "10px", display: "flex", flexDirection: "column", gap: "8px" }}>
-                  <div className="chip-row">
-                    {(["#FFFFFF", "#09090B"] as const).map((bg) => (
-                      <button
-                        key={bg}
-                        type="button"
-                        className={`chip ${contrastBg === bg ? "is-active" : ""}`}
-                        onClick={() => setContrastBg(bg)}
-                      >
-                        vs {bg}
-                      </button>
-                    ))}
                   </div>
-                  <ContrastBadge
-                    foreground={parsed.hex.slice(0, 7)}
-                    background={contrastBg}
-                    locale={pickerLocale}
-                    dir={resolvedDirProp}
-                  />
-                </div>
+                ) : (
+                  <>
+                    <div className="value-list">
+                      {[
+                        ["HEX", parsed.hex],
+                        ["RGB", parsed.rgb],
+                        ["HSL", parsed.hsl],
+                        ["OKLCH", parsed.oklch],
+                        ["P3", parsed.p3],
+                      ].map(([label, val]) => (
+                        <div key={label} className="value-row">
+                          <span className="value-label">{label}</span>
+                          <code className="value-code">{val}</code>
+                          <button type="button" className="btn-xs" onClick={() => copy(label, val)}>
+                            {copiedKey === label ? t.playground.copied : t.playground.copy}
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                    <div style={{ marginTop: "10px", display: "flex", flexDirection: "column", gap: "8px" }}>
+                      <div className="chip-row">
+                        {(["#FFFFFF", "#09090B"] as const).map((bg) => (
+                          <button
+                            key={bg}
+                            type="button"
+                            className={`chip ${contrastBg === bg ? "is-active" : ""}`}
+                            onClick={() => setContrastBg(bg)}
+                          >
+                            vs {bg}
+                          </button>
+                        ))}
+                        {(["wcag", "apca"] as const).map((algo) => (
+                          <button
+                            key={algo}
+                            type="button"
+                            className={`chip ${contrastAlgorithm === algo ? "is-active" : ""}`}
+                            onClick={() => setContrastAlgorithm(algo)}
+                          >
+                            {algo.toUpperCase()}
+                          </button>
+                        ))}
+                      </div>
+                      <ContrastBadge
+                        foreground={parsed.hex6}
+                        background={contrastBg}
+                        algorithm={contrastAlgorithm}
+                        onAutoFix={setColor}
+                        locale={pickerLocale}
+                        dir={resolvedDirProp}
+                      />
+                    </div>
+                  </>
+                )}
               </div>
 
               <div className="card code-card">
@@ -889,7 +1042,15 @@ controller.subscribe((snap) => {
                         className={snippetTab === fw ? "is-active" : ""}
                         onClick={() => setSnippetTab(fw)}
                       >
-                        {fw === "core" ? "Core" : fw === "vue" ? "Vue" : fw === "react" ? "React" : "Svelte"}
+                        {fw === "core"
+                          ? "Core"
+                          : fw === "wc"
+                            ? "WC"
+                            : fw === "vue"
+                              ? "Vue"
+                              : fw === "react"
+                                ? "React"
+                                : "Svelte"}
                       </button>
                     ))}
                   </div>
@@ -1012,6 +1173,47 @@ controller.subscribe((snap) => {
                   <td>Primitives</td>
                   <td>{lang === "ko" ? "커스텀 피커를 직접 조립하는 빌딩 블록" : "Tree-shakeable building blocks"}</td>
                 </tr>
+                <tr>
+                  <td>
+                    <code>GradientColorPicker</code>
+                  </td>
+                  <td>Preset</td>
+                  <td>
+                    {lang === "ko"
+                      ? "Linear · Radial · Conic 그라디언트 스톱 편집기 (드래그/키보드)"
+                      : "Linear, radial & conic gradient stop editor with drag & keyboard support"}
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <code>ColorPickerRoot</code>, <code>ColorPickerChannelSlider</code>
+                  </td>
+                  <td>Compound</td>
+                  <td>
+                    {lang === "ko"
+                      ? "컨텍스트 기반 헤드리스/unstyled 채널 슬라이더 조합 API"
+                      : "Context-driven headless/unstyled channel slider composition API"}
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <code>@blueheartsworkshop/color-picker-wc</code>
+                  </td>
+                  <td>Web Components</td>
+                  <td>
+                    {lang === "ko" ? (
+                      <>
+                        프레임워크 무관 커스텀 엘리먼트: <code>&lt;cp-color-picker&gt;</code>,{" "}
+                        <code>&lt;cp-color-input&gt;</code>, <code>&lt;cp-gradient-picker&gt;</code>
+                      </>
+                    ) : (
+                      <>
+                        Framework-agnostic custom elements: <code>&lt;cp-color-picker&gt;</code>,{" "}
+                        <code>&lt;cp-color-input&gt;</code>, <code>&lt;cp-gradient-picker&gt;</code>
+                      </>
+                    )}
+                  </td>
+                </tr>
               </tbody>
             </table>
           </div>
@@ -1022,14 +1224,20 @@ controller.subscribe((snap) => {
           <p className="muted-note">{t.install.desc}</p>
           <pre className="code-block">
             <code>{`# Install via pnpm
-pnpm add @blueheart0/color-picker-react   # or -vue / -svelte
-pnpm add @blueheart0/color-picker-core    # logic only
+pnpm add @blueheartsworkshop/color-picker-react   # or -vue / -svelte
+pnpm add @blueheartsworkshop/color-picker-wc      # Web Components
+pnpm add @blueheartsworkshop/color-picker-core    # logic only
 
 # Or add via shadcn CLI registry
-npx shadcn@latest add https://blueheart0.github.io/color-picker/r/color-picker.json
+npx shadcn@latest add https://blueheartsworkshop.github.io/color-picker/r/color-picker.json
 
 // Import once (standalone CSS, auto-bridges shadcn/ui tokens):
-import "@blueheart0/color-picker-react/styles.css";`}</code>
+import "@blueheartsworkshop/color-picker-react/styles.css";
+
+<!-- Web Components usage (no framework required): -->
+<cp-color-picker value="#336699" enable-alpha></cp-color-picker>
+<cp-color-input value="#10B981" clearable copyable></cp-color-input>
+<cp-gradient-picker value="linear-gradient(90deg, #336699 0%, #10B981 100%)"></cp-gradient-picker>`}</code>
           </pre>
         </section>
 
@@ -1117,15 +1325,15 @@ import "@blueheart0/color-picker-react/styles.css";`}</code>
                     <code>outputFormat</code>
                   </td>
                   <td>
-                    <code>"hex" | "rgb" | "hsl" | "oklch"</code>
+                    <code>"hex" | "rgb" | "hsl" | "oklch" | "p3"</code>
                   </td>
                   <td>
                     <code>"hex"</code>
                   </td>
                   <td>
                     {lang === "ko"
-                      ? "onChange · onChangeEnd · hidden input 출력 포맷"
-                      : "Format passed to onChange / onChangeEnd / hidden input."}
+                      ? "onChange · onChangeEnd · hidden input 출력 포맷 (Display-P3 포함)"
+                      : "Format passed to onChange / onChangeEnd / hidden input (incl. Display-P3)."}
                   </td>
                 </tr>
                 <tr>
@@ -1149,16 +1357,16 @@ import "@blueheart0/color-picker-react/styles.css";`}</code>
                     <code>locale</code> / <code>dir</code> / <code>labels</code>
                   </td>
                   <td>
-                    <code>"en" | "ko" | "ja" | "zh" | "ar"</code> / <code>"ltr" | "rtl"</code> /{" "}
-                    <code>Partial&lt;ColorPickerLabels&gt;</code>
+                    <code>"en" | "ko" | "ja" | "zh" | "ar" | "es" | "fr" | "de" | "pt"</code> /{" "}
+                    <code>"ltr" | "rtl"</code> / <code>Partial&lt;ColorPickerLabels&gt;</code>
                   </td>
                   <td>
                     <code>"en"</code>
                   </td>
                   <td>
                     {lang === "ko"
-                      ? "내장 영/한/일/중/아랍어(자동 RTL) ARIA 라벨, 방향(dir) 제어 및 스크린 리더 색상 설명"
-                      : "Built-in EN/KO/JA/ZH/AR (auto-RTL) ARIA labels, direction override & screen-reader color descriptions."}
+                      ? "내장 9개 언어(EN/KO/JA/ZH/AR/ES/FR/DE/PT · AR 자동 RTL) ARIA 라벨, 방향(dir) 제어 및 스크린 리더 색상 설명"
+                      : "Built-in 9-locale (EN/KO/JA/ZH/AR/ES/FR/DE/PT; AR auto-RTL) ARIA labels, direction override & screen-reader color descriptions."}
                   </td>
                 </tr>
                 <tr>
@@ -1173,8 +1381,24 @@ import "@blueheart0/color-picker-react/styles.css";`}</code>
                   </td>
                   <td>
                     {lang === "ko"
-                      ? "지정 배경색 대비 실시간 WCAG 2.1 대비율·등급 배지 표시"
-                      : "Renders real-time WCAG 2.1 ContrastBadge (AA / AAA) against background."}
+                      ? "지정 배경색 대비 실시간 WCAG 2.1 / APCA 대비율·등급 배지 표시"
+                      : "Renders real-time WCAG 2.1 / APCA ContrastBadge against background."}
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <code>showContrastCurve</code> / <code>contrastAlgorithm</code> / <code>compareColor</code>
+                  </td>
+                  <td>
+                    <code>boolean</code> / <code>"wcag" | "apca"</code> / <code>string</code>
+                  </td>
+                  <td>
+                    <code>false</code> / <code>"wcag"</code> / <code>undefined</code>
+                  </td>
+                  <td>
+                    {lang === "ko"
+                      ? "ColorArea AA/AAA 등고선 오버레이, 대비 알고리즘 선택, 이전 색상 비교·복원 스와치"
+                      : "ColorArea AA/AAA contour overlay, contrast algorithm toggle, and previous-color compare/restore swatch."}
                   </td>
                 </tr>
                 <tr>
@@ -1230,13 +1454,13 @@ import "@blueheart0/color-picker-react/styles.css";`}</code>
         <span>{t.footer}</span>
         <span>
           <a
-            href={`https://github.com/blueheart0/color-picker/blob/main/docs/${lang === "ko" ? "api.ko.md" : "api.md"}`}
+            href={`https://github.com/BlueHeartsWorkShop/color-picker/blob/main/docs/${lang === "ko" ? "api.ko.md" : "api.md"}`}
           >
             {lang === "ko" ? "docs/api.ko.md" : "docs/api.md"}
           </a>{" "}
           ·{" "}
           <a
-            href={`https://github.com/blueheart0/color-picker/blob/main/docs/${lang === "ko" ? "theming.ko.md" : "theming.md"}`}
+            href={`https://github.com/BlueHeartsWorkShop/color-picker/blob/main/docs/${lang === "ko" ? "theming.ko.md" : "theming.md"}`}
           >
             {lang === "ko" ? "docs/theming.ko.md" : "docs/theming.md"}
           </a>

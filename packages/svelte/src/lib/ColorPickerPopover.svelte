@@ -1,5 +1,6 @@
 <script lang="ts" context="module">
 let popoverUid = 0;
+let anchorUid = 0;
 </script>
 
 <script lang="ts">
@@ -14,11 +15,13 @@ import {
   computePopoverPosition,
   getLabels,
   getLocaleDirection,
+  getPopoverAnchorStyles,
   type PopoverAlign,
   type PopoverSide,
+  supportsCssAnchorPositioning,
   type SwatchGroup,
   toSafeCssColor,
-} from "@blueheart0/color-picker-core";
+} from "@blueheartsworkshop/color-picker-core";
 import { createEventDispatcher, onDestroy, onMount, tick } from "svelte";
 import ChromeColorPicker from "./ChromeColorPicker.svelte";
 import CircleColorPicker from "./CircleColorPicker.svelte";
@@ -35,6 +38,8 @@ export let variant: ColorPickerVariant = "default";
 export let outputFormat: ColorFormat = "hex";
 export let side: PopoverSide = "bottom";
 export let align: PopoverAlign = "start";
+export let sideOffset: number | undefined = undefined;
+export let collisionPadding: number | undefined = undefined;
 export let enableAlpha = false;
 export let disabled = false;
 export let theme: ColorPickerTheme = "neutral";
@@ -58,6 +63,8 @@ const dispatch = createEventDispatcher<{
 }>();
 
 let generatedId: string | undefined;
+const anchorName = `--cp-anchor-${++anchorUid}`;
+let useAnchorPositioning = supportsCssAnchorPositioning();
 let rootEl: HTMLDivElement;
 const FOCUSABLE_SELECTOR =
   'input:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"]), [role="slider"]:not([aria-disabled="true"])';
@@ -65,11 +72,13 @@ let triggerEl: HTMLButtonElement;
 let panelEl: HTMLDivElement | undefined;
 let coords = { top: 0, left: 0, side };
 let listenersAttached = false;
+let positionListenersAttached = false;
 let rendered = open;
 let wasOpen = false;
 let closing = false;
 let closeTimer: ReturnType<typeof setTimeout> | undefined;
 let closeCleanup: (() => void) | undefined;
+let resizeObserver: ResizeObserver | undefined;
 
 function cancelClose() {
   if (closeTimer !== undefined) {
@@ -81,10 +90,20 @@ function cancelClose() {
   closing = false;
 }
 
+function formatInlineStyle(styles: Record<string, string> | undefined): string | undefined {
+  if (!styles) return undefined;
+  return Object.entries(styles)
+    .map(([key, val]) => `${key}: ${val}`)
+    .join("; ");
+}
+
 $: dialogId = id ?? generatedId;
 $: text = getLabels(locale, labels);
 $: resolvedDir = dir ?? (getLocaleDirection(locale) === "rtl" ? "rtl" : undefined);
 $: resolvedTriggerLabel = triggerLabel ?? text.openPicker;
+$: anchorStyles = useAnchorPositioning
+  ? getPopoverAnchorStyles(anchorName, { side, align, sideOffset, collisionPadding })
+  : undefined;
 
 function popoverManual(node: HTMLElement) {
   if (typeof node.showPopover === "function") {
@@ -128,15 +147,24 @@ function handleChangeEnd(next: string, snapshot?: ColorSnapshot) {
   dispatch("changeEnd", next);
 }
 
+function observeSize() {
+  resizeObserver?.disconnect();
+  resizeObserver = undefined;
+  if (useAnchorPositioning || typeof ResizeObserver === "undefined" || !triggerEl || !panelEl) return;
+  resizeObserver = new ResizeObserver(() => updatePosition());
+  resizeObserver.observe(triggerEl);
+  resizeObserver.observe(panelEl);
+}
+
 function updatePosition() {
-  if (!triggerEl || !panelEl) return;
+  if (useAnchorPositioning || !triggerEl || !panelEl) return;
   const effectiveDir: ColorPickerDirection =
     resolvedDir ?? (getComputedStyle(triggerEl).direction === "rtl" ? "rtl" : "ltr");
   coords = computePopoverPosition(
     triggerEl.getBoundingClientRect(),
     { width: panelEl.offsetWidth || 256, height: panelEl.offsetHeight || 280 },
     { width: window.innerWidth, height: window.innerHeight },
-    { side, align, dir: effectiveDir },
+    { side, align, dir: effectiveDir, sideOffset, collisionPadding },
   );
 }
 
@@ -162,21 +190,37 @@ function onKeyDown(e: KeyboardEvent) {
 }
 
 function attachListeners() {
-  if (listenersAttached || typeof window === "undefined") return;
-  window.addEventListener("pointerdown", onPointerDown, true);
-  window.addEventListener("keydown", onKeyDown);
-  window.addEventListener("resize", updatePosition);
-  window.addEventListener("scroll", updatePosition, true);
-  listenersAttached = true;
+  if (typeof window === "undefined") return;
+  if (!listenersAttached) {
+    window.addEventListener("pointerdown", onPointerDown, true);
+    window.addEventListener("keydown", onKeyDown);
+    listenersAttached = true;
+  }
+  if (!useAnchorPositioning && !positionListenersAttached) {
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+    positionListenersAttached = true;
+  } else if (useAnchorPositioning && positionListenersAttached) {
+    window.removeEventListener("resize", updatePosition);
+    window.removeEventListener("scroll", updatePosition, true);
+    positionListenersAttached = false;
+  }
 }
 
 function detachListeners() {
-  if (!listenersAttached || typeof window === "undefined") return;
-  window.removeEventListener("pointerdown", onPointerDown, true);
-  window.removeEventListener("keydown", onKeyDown);
-  window.removeEventListener("resize", updatePosition);
-  window.removeEventListener("scroll", updatePosition, true);
-  listenersAttached = false;
+  resizeObserver?.disconnect();
+  resizeObserver = undefined;
+  if (typeof window === "undefined") return;
+  if (listenersAttached) {
+    window.removeEventListener("pointerdown", onPointerDown, true);
+    window.removeEventListener("keydown", onKeyDown);
+    listenersAttached = false;
+  }
+  if (positionListenersAttached) {
+    window.removeEventListener("resize", updatePosition);
+    window.removeEventListener("scroll", updatePosition, true);
+    positionListenersAttached = false;
+  }
 }
 
 async function syncOpenState(
@@ -184,14 +228,23 @@ async function syncOpenState(
   _side: PopoverSide,
   _align: PopoverAlign,
   _dir: ColorPickerDirection | undefined,
+  _sideOffset: number | undefined,
+  _collisionPadding: number | undefined,
 ) {
   if (isOpen) {
+    useAnchorPositioning = supportsCssAnchorPositioning();
     cancelClose();
     rendered = true;
     attachListeners();
     await tick();
     if (!open) return;
-    updatePosition();
+    if (!useAnchorPositioning) {
+      updatePosition();
+      observeSize();
+    } else {
+      resizeObserver?.disconnect();
+      resizeObserver = undefined;
+    }
     if (!wasOpen) {
       const firstFocusable = panelEl?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
       (firstFocusable ?? panelEl)?.focus();
@@ -225,7 +278,7 @@ async function syncOpenState(
   }
 }
 
-$: void syncOpenState(open, side, align, resolvedDir);
+$: void syncOpenState(open, side, align, resolvedDir, sideOffset, collisionPadding);
 
 onMount(() => {
   generatedId = `cp-popover-${++popoverUid}`;
@@ -242,12 +295,14 @@ onDestroy(() => {
     bind:this={triggerEl}
     type="button"
     data-slot="popover-trigger"
+    data-anchor-trigger={useAnchorPositioning ? "true" : undefined}
     aria-haspopup="dialog"
     aria-expanded={open}
     aria-controls={open ? dialogId : undefined}
     aria-label="{resolvedTriggerLabel}: {value}"
     {disabled}
     class="cp-popover-trigger"
+    style={formatInlineStyle(anchorStyles?.triggerStyle)}
     on:click={() => setOpen(!open)}
   >
     <span class="cp-popover-trigger-swatch">
@@ -279,12 +334,14 @@ onDestroy(() => {
       dir={resolvedDir}
       aria-label={resolvedTriggerLabel}
       data-slot="popover-content"
-      data-side={coords.side}
+      data-side={useAnchorPositioning ? side : coords.side}
+      data-anchor-positioned={useAnchorPositioning ? "true" : undefined}
       data-closing={closing ? "true" : undefined}
       use:popoverManual
       class="cp-popover-content"
-      style:top="{coords.top}px"
-      style:left="{coords.left}px"
+      style={useAnchorPositioning
+        ? formatInlineStyle(anchorStyles?.contentStyle)
+        : `top: ${coords.top}px; left: ${coords.left}px`}
     >
       {#if $$slots.default}
         <slot />

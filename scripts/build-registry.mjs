@@ -9,7 +9,7 @@ const checkOnly = process.argv.includes("--check");
 const corePkg = JSON.parse(fs.readFileSync(path.join(ROOT, "packages/core/package.json"), "utf8"));
 const version = corePkg.version;
 
-const reactWrapper = `import "@blueheart0/color-picker-react/styles.css";
+const reactWrapper = `import "@blueheartsworkshop/color-picker-react/styles.css";
 
 export {
   AlphaSlider,
@@ -19,26 +19,33 @@ export {
   ColorFormatInput,
   ColorInput,
   ColorPicker,
+  ColorPickerChannelSlider,
   ColorPickerPopover,
+  ColorPickerRoot,
   ColorSwatch,
   ColorWheel,
   CompactColorPicker,
   ContrastBadge,
+  GradientColorPicker,
   HueSlider,
   SliderColorPicker,
   SwatchesColorPicker,
   SwatchGrid,
+  useColorPickerContext,
   WheelColorPicker,
-} from "@blueheart0/color-picker-react";
+} from "@blueheartsworkshop/color-picker-react";
 export type {
   ChromeColorPickerProps,
   CircleColorPickerProps,
   ColorFormat,
   ColorInputProps,
+  ColorPickerChannelSliderProps,
+  ColorPickerContextValue,
   ColorPickerLabels,
   ColorPickerLocale,
   ColorPickerPopoverProps,
   ColorPickerProps,
+  ColorPickerRootProps,
   ColorPickerTheme,
   ColorPickerVariant,
   ColorSnapshot,
@@ -46,14 +53,15 @@ export type {
   ContrastBadgeProps,
   ContrastLevel,
   ContrastReport,
+  GradientColorPickerProps,
   Oklcha,
   SliderColorPickerProps,
   SwatchesColorPickerProps,
   WheelColorPickerProps,
-} from "@blueheart0/color-picker-react";
+} from "@blueheartsworkshop/color-picker-react";
 `;
 
-const vueWrapper = `import "@blueheart0/color-picker-vue/styles.css";
+const vueWrapper = `import "@blueheartsworkshop/color-picker-vue/styles.css";
 
 export {
   AlphaSlider,
@@ -62,22 +70,34 @@ export {
   ColorArea,
   ColorFormatInput,
   ColorInput,
+  COLOR_PICKER_CONTEXT_KEY,
   ColorPicker,
+  ColorPickerChannelSlider,
   ColorPickerPopover,
+  ColorPickerRoot,
   ColorSwatch,
   ColorWheel,
   CompactColorPicker,
   ContrastBadge,
+  GradientColorPicker,
   HueSlider,
   SliderColorPicker,
   SwatchesColorPicker,
   SwatchGrid,
+  useColorPickerContext,
   WheelColorPicker,
-} from "@blueheart0/color-picker-vue";
-export * from "@blueheart0/color-picker-core";
+} from "@blueheartsworkshop/color-picker-vue";
+export type {
+  ColorPickerChannel,
+  ColorPickerChannelSliderProps,
+  ColorPickerContext,
+  ColorPickerRootProps,
+  GradientColorPickerProps,
+} from "@blueheartsworkshop/color-picker-vue";
+export * from "@blueheartsworkshop/color-picker-core";
 `;
 
-const svelteWrapper = `import "@blueheart0/color-picker-svelte/styles.css";
+const svelteWrapper = `import "@blueheartsworkshop/color-picker-svelte/styles.css";
 
 export {
   AlphaSlider,
@@ -86,19 +106,28 @@ export {
   ColorArea,
   ColorFormatInput,
   ColorInput,
+  COLOR_PICKER_CONTEXT_KEY,
   ColorPicker,
+  ColorPickerChannelSlider,
   ColorPickerPopover,
+  ColorPickerRoot,
   ColorSwatch,
   ColorWheel,
   CompactColorPicker,
   ContrastBadge,
+  getColorPickerContext,
+  GradientColorPicker,
   HueSlider,
   SliderColorPicker,
   SwatchesColorPicker,
   SwatchGrid,
   WheelColorPicker,
-} from "@blueheart0/color-picker-svelte";
-export * from "@blueheart0/color-picker-core";
+} from "@blueheartsworkshop/color-picker-svelte";
+export type {
+  ColorPickerContext,
+  ColorPickerContextOptions,
+} from "@blueheartsworkshop/color-picker-svelte";
+export * from "@blueheartsworkshop/color-picker-core";
 `;
 
 const items = [
@@ -107,8 +136,8 @@ const items = [
     name: "color-picker",
     type: "registry:ui",
     title: "Color Picker (React)",
-    description: `Accessible shadcn-ready color picker suite with OKLCH, Wheel, ColorInput, Popover, ContrastBadge, and EN/KO/JA/ZH/AR i18n with RTL (v${version}).`,
-    dependencies: [`@blueheart0/color-picker-react@^${version}`],
+    description: `Accessible shadcn-ready color picker suite with OKLCH, Wide-Gamut P3, Gradient, Wheel, ColorInput, Popover, APCA/WCAG ContrastBadge, and 9-locale EN/KO/JA/ZH/AR/ES/FR/DE/PT i18n with RTL (v${version}).`,
+    dependencies: [`@blueheartsworkshop/color-picker-react@^${version}`],
     files: [
       {
         path: "components/ui/color-picker.tsx",
@@ -122,8 +151,8 @@ const items = [
     name: "color-picker-vue",
     type: "registry:ui",
     title: "Color Picker (Vue 3)",
-    description: `Accessible Vue 3 color picker suite with OKLCH, Wheel, ColorInput, Popover, ContrastBadge, and EN/KO/JA/ZH/AR i18n with RTL (v${version}).`,
-    dependencies: [`@blueheart0/color-picker-vue@^${version}`],
+    description: `Accessible Vue 3 color picker suite with OKLCH, Wide-Gamut P3, Gradient, Wheel, ColorInput, Popover, APCA/WCAG ContrastBadge, and 9-locale EN/KO/JA/ZH/AR/ES/FR/DE/PT i18n with RTL (v${version}).`,
+    dependencies: [`@blueheartsworkshop/color-picker-vue@^${version}`],
     files: [
       {
         path: "components/ui/color-picker-vue.ts",
@@ -137,8 +166,8 @@ const items = [
     name: "color-picker-svelte",
     type: "registry:ui",
     title: "Color Picker (Svelte)",
-    description: `Accessible Svelte color picker suite with OKLCH, Wheel, ColorInput, Popover, ContrastBadge, and EN/KO/JA/ZH/AR i18n with RTL (v${version}).`,
-    dependencies: [`@blueheart0/color-picker-svelte@^${version}`],
+    description: `Accessible Svelte color picker suite with OKLCH, Wide-Gamut P3, Gradient, Wheel, ColorInput, Popover, APCA/WCAG ContrastBadge, and 9-locale EN/KO/JA/ZH/AR/ES/FR/DE/PT i18n with RTL (v${version}).`,
+    dependencies: [`@blueheartsworkshop/color-picker-svelte@^${version}`],
     files: [
       {
         path: "components/ui/color-picker-svelte.ts",
@@ -151,8 +180,8 @@ const items = [
 
 const registry = {
   $schema: "https://ui.shadcn.com/schema/registry.json",
-  name: "blueheart0-color-picker",
-  homepage: "https://blueheart0.github.io/color-picker/",
+  name: "blueheartsworkshop-color-picker",
+  homepage: "https://blueheartsworkshop.github.io/color-picker/",
   items: items.map(({ name, type, title, description, dependencies, files }) => ({
     name,
     type,

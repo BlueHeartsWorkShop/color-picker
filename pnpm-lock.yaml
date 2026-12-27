@@ -260,10 +260,10 @@ importers:
 
   apps/site:
     dependencies:
-      '@blueheart0/color-picker-core':
+      '@blueheartsworkshop/color-picker-core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@blueheart0/color-picker-react':
+      '@blueheartsworkshop/color-picker-react':
         specifier: workspace:*
         version: link:../../packages/react
       react:
@@ -291,10 +291,10 @@ importers:
 
   apps/storybook-react:
     dependencies:
-      '@blueheart0/color-picker-core':
+      '@blueheartsworkshop/color-picker-core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@blueheart0/color-picker-react':
+      '@blueheartsworkshop/color-picker-react':
         specifier: workspace:*
         version: link:../../packages/react
       react:
@@ -337,10 +337,10 @@ importers:
 
   apps/storybook-svelte:
     dependencies:
-      '@blueheart0/color-picker-core':
+      '@blueheartsworkshop/color-picker-core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@blueheart0/color-picker-svelte':
+      '@blueheartsworkshop/color-picker-svelte':
         specifier: workspace:*
         version: link:../../packages/svelte
       svelte:
@@ -377,10 +377,10 @@ importers:
 
   apps/storybook-vue:
     dependencies:
-      '@blueheart0/color-picker-core':
+      '@blueheartsworkshop/color-picker-core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@blueheart0/color-picker-vue':
+      '@blueheartsworkshop/color-picker-vue':
         specifier: workspace:*
         version: link:../../packages/vue
       vue:
@@ -419,7 +419,7 @@ importers:
 
   packages/react:
     dependencies:
-      '@blueheart0/color-picker-core':
+      '@blueheartsworkshop/color-picker-core':
         specifier: workspace:*
         version: link:../core
     devDependencies:
@@ -435,7 +435,7 @@ importers:
 
   packages/svelte:
     dependencies:
-      '@blueheart0/color-picker-core':
+      '@blueheartsworkshop/color-picker-core':
         specifier: workspace:*
         version: link:../core
     devDependencies:
@@ -454,7 +454,7 @@ importers:
 
   packages/vue:
     dependencies:
-      '@blueheart0/color-picker-core':
+      '@blueheartsworkshop/color-picker-core':
         specifier: workspace:*
         version: link:../core
     devDependencies:
@@ -470,6 +470,12 @@ importers:
       vue-tsc:
         specifier: ^2.1.0
         version: 2.2.12(typescript@5.9.3)
+
+  packages/wc:
+    dependencies:
+      '@blueheartsworkshop/color-picker-core':
+        specifier: workspace:*
+        version: link:../core
 
 packages:
 

@@ -9,7 +9,7 @@ import {
   type ColorSnapshot,
   formatSnapshot,
   getLocaleDirection,
-} from "@blueheart0/color-picker-core";
+} from "@blueheartsworkshop/color-picker-core";
 import { createEventDispatcher, onDestroy } from "svelte";
 import AlphaSlider from "./AlphaSlider.svelte";
 import ColorArea from "./ColorArea.svelte";

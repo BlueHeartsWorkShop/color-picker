@@ -1,4 +1,4 @@
-import "@blueheart0/color-picker-core/styles.css";
+import "@blueheartsworkshop/color-picker-core/styles.css";
 import "./site.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

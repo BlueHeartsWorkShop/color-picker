@@ -5,6 +5,6 @@ export default defineConfig({
   plugins: [vue()],
   build: {
     lib: { entry: "src/index.ts", formats: ["es"], fileName: () => "index.js" },
-    rollupOptions: { external: ["vue", "@blueheart0/color-picker-core"] },
+    rollupOptions: { external: ["vue", "@blueheartsworkshop/color-picker-core"] },
   },
 });

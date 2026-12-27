@@ -15,7 +15,7 @@ import {
   SWATCH_GROUPS,
   type SwatchGroup,
   toSafeCssColor,
-} from "@blueheart0/color-picker-core";
+} from "@blueheartsworkshop/color-picker-core";
 import { createEventDispatcher, onDestroy } from "svelte";
 
 export let value = "#3B82F6";

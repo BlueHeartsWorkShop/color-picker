@@ -8,7 +8,7 @@ import {
   type ColorPickerTheme,
   type ColorSnapshot,
   getLocaleDirection,
-} from "@blueheart0/color-picker-core";
+} from "@blueheartsworkshop/color-picker-core";
 import { computed } from "vue";
 import SwatchGrid from "./SwatchGrid.vue";
 import { useColorController } from "./useColorController";

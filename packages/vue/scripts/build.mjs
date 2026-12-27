@@ -13,7 +13,9 @@ fs.copyFileSync(path.join(pkgDir, "../core/src/styles.css"), path.join(distDir, 
 // Self-contained declarations without relative `.vue` imports,
 // so TypeScript `node16` / `nodenext` resolution (and `attw --profile esm-only`) pass cleanly.
 const dts = `import type {
+  ColorController,
   ColorFormat,
+  ColorPickerDirection,
   ColorPickerLabels,
   ColorPickerLocale,
   ColorPickerTheme,
@@ -21,18 +23,28 @@ const dts = `import type {
   ColorSnapshot,
   ContrastLevel,
   ContrastReport,
+  GradientSnapshot,
   Hsva,
   Oklcha,
   PopoverAlign,
   PopoverSide,
   Rgba,
   SwatchGroup,
-} from "@blueheart0/color-picker-core";
-import type { ComponentOptionsMixin, ComponentProvideOptions, DefineComponent, PublicProps } from "vue";
+} from "@blueheartsworkshop/color-picker-core";
+import type {
+  ComponentOptionsMixin,
+  ComponentProvideOptions,
+  DefineComponent,
+  InjectionKey,
+  PublicProps,
+  Ref,
+  ShallowRef,
+} from "vue";
 
-export * from "@blueheart0/color-picker-core";
+export * from "@blueheartsworkshop/color-picker-core";
 export type {
   ColorFormat,
+  ColorPickerDirection,
   ColorPickerLabels,
   ColorPickerLocale,
   ColorPickerTheme,
@@ -89,6 +101,9 @@ export interface ColorPickerProps {
   labels?: Partial<ColorPickerLabels>;
   contrastAgainst?: string;
   name?: string;
+  showContrastCurve?: boolean;
+  contrastAlgorithm?: "wcag" | "apca";
+  compareColor?: string;
 }
 
 export interface ColorAreaProps {
@@ -97,6 +112,8 @@ export interface ColorAreaProps {
   disabled?: boolean;
   locale?: ColorPickerLocale;
   labels?: Partial<ColorPickerLabels>;
+  contrastAgainst?: string;
+  showContrastCurve?: boolean;
 }
 
 export interface HueSliderProps {
@@ -127,6 +144,8 @@ export interface ContrastBadgeProps {
   background: string;
   locale?: ColorPickerLocale;
   labels?: Partial<ColorPickerLabels>;
+  algorithm?: "wcag" | "apca";
+  autoFix?: boolean;
 }
 
 export interface ColorSwatchProps {
@@ -240,8 +259,11 @@ export interface ColorPickerPopoverProps {
   groups?: readonly SwatchGroup[];
   side?: PopoverSide;
   align?: PopoverAlign;
+  sideOffset?: number;
+  collisionPadding?: number;
   triggerLabel?: string;
   locale?: ColorPickerLocale;
+  dir?: ColorPickerDirection;
   labels?: Partial<ColorPickerLabels>;
   contrastAgainst?: string;
 }
@@ -249,7 +271,12 @@ export interface ColorPickerPopoverProps {
 export interface ColorInputProps {
   modelValue?: string;
   defaultValue?: string;
+  id?: string;
   name?: string;
+  readOnly?: boolean;
+  required?: boolean;
+  invalid?: boolean;
+  ariaDescribedby?: string;
   allowEmpty?: boolean;
   clearable?: boolean;
   copyable?: boolean;
@@ -258,6 +285,7 @@ export interface ColorInputProps {
   outputFormat?: ColorFormat;
   enableAlpha?: boolean;
   locale?: ColorPickerLocale;
+  dir?: ColorPickerDirection;
   labels?: Partial<ColorPickerLabels>;
   contrastAgainst?: string;
   theme?: ColorPickerTheme;
@@ -267,6 +295,8 @@ export interface ColorInputProps {
   groups?: readonly SwatchGroup[];
   side?: PopoverSide;
   align?: PopoverAlign;
+  sideOffset?: number;
+  collisionPadding?: number;
 }
 
 export type ColorPickerComponent = VueComp<
@@ -291,6 +321,8 @@ export type ColorPickerComponent = VueComp<
     theme: ColorPickerTheme;
     recentColors: string[];
     locale: ColorPickerLocale;
+    showContrastCurve: boolean;
+    contrastAlgorithm: "wcag" | "apca";
   }
 >;
 
@@ -304,7 +336,7 @@ export type ColorAreaComponent = VueComp<
     onChange?: (s: number, v: number) => void;
     onCommit?: () => void;
   },
-  { disabled: boolean; locale: ColorPickerLocale }
+  { disabled: boolean; locale: ColorPickerLocale; showContrastCurve: boolean }
 >;
 
 export type HueSliderComponent = VueComp<
@@ -348,9 +380,9 @@ export type ColorWheelComponent = VueComp<
 
 export type ContrastBadgeComponent = VueComp<
   ContrastBadgeProps,
-  Empty,
-  Empty,
-  { locale: ColorPickerLocale }
+  { autoFix: (hex: string) => void },
+  { onAutoFix?: (hex: string) => void },
+  { locale: ColorPickerLocale; algorithm: "wcag" | "apca"; autoFix: boolean }
 >;
 
 export type ColorSwatchComponent = VueComp<ColorSwatchProps, Empty, Empty, { circle: boolean }>;
@@ -563,12 +595,16 @@ export type ColorInputComponent = VueComp<
     "update:recentColors": (colors: string[]) => void;
     change: (value: string) => void;
     changeEnd: (value: string, snapshot: ColorSnapshot) => void;
+    blur: (event: FocusEvent) => void;
+    focus: (event: FocusEvent) => void;
   },
   {
     "onUpdate:modelValue"?: (value: string) => void;
     "onUpdate:recentColors"?: (colors: string[]) => void;
     onChange?: (value: string) => void;
     onChangeEnd?: (value: string, snapshot: ColorSnapshot) => void;
+    onBlur?: (event: FocusEvent) => void;
+    onFocus?: (event: FocusEvent) => void;
   },
   {
     defaultValue: string;
@@ -587,6 +623,102 @@ export type ColorInputComponent = VueComp<
   }
 >;
 
+export interface GradientColorPickerProps {
+  modelValue?: string;
+  defaultValue?: string;
+  enableAlpha?: boolean;
+  disabled?: boolean;
+  theme?: ColorPickerTheme;
+  locale?: ColorPickerLocale;
+  dir?: ColorPickerDirection;
+  labels?: Partial<ColorPickerLabels>;
+}
+
+export interface ColorPickerRootProps {
+  modelValue?: string;
+  defaultValue?: string;
+  enableAlpha?: boolean;
+  outputFormat?: ColorFormat;
+  disabled?: boolean;
+  theme?: ColorPickerTheme;
+  locale?: ColorPickerLocale;
+  dir?: ColorPickerDirection;
+  labels?: Partial<ColorPickerLabels>;
+  unstyled?: boolean;
+}
+
+export type ColorPickerChannel = "hue" | "alpha" | "red" | "green" | "blue" | "lightness" | "chroma";
+
+export interface ColorPickerChannelSliderProps {
+  channel: ColorPickerChannel;
+  disabled?: boolean;
+}
+
+export interface ColorPickerContext {
+  controller: ColorController;
+  snapshot: Readonly<ShallowRef<ColorSnapshot>>;
+  disabled: Readonly<Ref<boolean>>;
+  locale: Readonly<Ref<ColorPickerLocale>>;
+  labels: Readonly<Ref<ColorPickerLabels>>;
+  emitColor: () => void;
+  commitColor: () => void;
+}
+
+export type GradientColorPickerComponent = VueComp<
+  GradientColorPickerProps,
+  {
+    "update:modelValue": (css: string) => void;
+    change: (css: string) => void;
+    changeEnd: (css: string, snapshot: GradientSnapshot) => void;
+  },
+  {
+    "onUpdate:modelValue"?: (css: string) => void;
+    onChange?: (css: string) => void;
+    onChangeEnd?: (css: string, snapshot: GradientSnapshot) => void;
+  },
+  {
+    enableAlpha: boolean;
+    disabled: boolean;
+    theme: ColorPickerTheme;
+    locale: ColorPickerLocale;
+  }
+>;
+
+export type ColorPickerRootComponent = VueComp<
+  ColorPickerRootProps,
+  {
+    "update:modelValue": (value: string) => void;
+    change: (value: string) => void;
+    changeEnd: (value: string, snapshot: ColorSnapshot) => void;
+  },
+  {
+    "onUpdate:modelValue"?: (value: string) => void;
+    onChange?: (value: string) => void;
+    onChangeEnd?: (value: string, snapshot: ColorSnapshot) => void;
+  },
+  {
+    defaultValue: string;
+    enableAlpha: boolean;
+    outputFormat: ColorFormat;
+    disabled: boolean;
+    theme: ColorPickerTheme;
+    locale: ColorPickerLocale;
+    unstyled: boolean;
+  }
+>;
+
+export type ColorPickerChannelSliderComponent = VueComp<
+  ColorPickerChannelSliderProps,
+  Empty,
+  Empty,
+  { disabled: boolean }
+>;
+
+export declare const COLOR_PICKER_CONTEXT_KEY: InjectionKey<ColorPickerContext>;
+export declare function useColorPickerContext(): ColorPickerContext;
+export declare const GradientColorPicker: GradientColorPickerComponent;
+export declare const ColorPickerRoot: ColorPickerRootComponent;
+export declare const ColorPickerChannelSlider: ColorPickerChannelSliderComponent;
 export declare const ColorPicker: ColorPickerComponent;
 export declare const ColorArea: ColorAreaComponent;
 export declare const HueSlider: HueSliderComponent;
@@ -607,4 +739,4 @@ export declare const ColorInput: ColorInputComponent;
 `;
 
 fs.writeFileSync(path.join(distDir, "index.d.ts"), dts, "utf8");
-console.log("Built @blueheart0/color-picker-vue");
+console.log("Built @blueheartsworkshop/color-picker-vue");

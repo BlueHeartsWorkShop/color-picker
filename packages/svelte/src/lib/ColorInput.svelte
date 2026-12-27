@@ -22,7 +22,7 @@ import {
   snapshotFrom,
   type SwatchGroup,
   toSafeCssColor,
-} from "@blueheart0/color-picker-core";
+} from "@blueheartsworkshop/color-picker-core";
 import { createEventDispatcher, onDestroy, onMount, tick } from "svelte";
 import ChromeColorPicker from "./ChromeColorPicker.svelte";
 import CircleColorPicker from "./CircleColorPicker.svelte";
@@ -54,6 +54,14 @@ export let side: PopoverSide = "bottom";
 export let align: PopoverAlign = "start";
 export let open = false;
 export let id: string | undefined = undefined;
+export let readOnly = false;
+export let required = false;
+export let invalid = false;
+export let ariaDescribedby: string | undefined = undefined;
+export let onBlur: ((event: FocusEvent) => void) | undefined = undefined;
+export let onFocus: ((event: FocusEvent) => void) | undefined = undefined;
+export let sideOffset: number | undefined = undefined;
+export let collisionPadding: number | undefined = undefined;
 export let onChangeEnd: ((value: string, snapshot?: ColorSnapshot) => void) | undefined = undefined;
 let className = "";
 
@@ -65,7 +73,13 @@ const dispatch = createEventDispatcher<{
   openChange: boolean;
 }>();
 
+// Restored on form reset: the value the component was created with.
+const initialValue = value;
 let generatedId: string | undefined;
+let textEl: HTMLInputElement;
+let formEl: HTMLFormElement | null = null;
+let resetTimer: ReturnType<typeof setTimeout> | undefined;
+let resizeObserver: ResizeObserver | undefined;
 let rootEl: HTMLDivElement;
 let swatchBtnEl: HTMLButtonElement;
 let panelEl: HTMLDivElement | undefined;
@@ -90,13 +104,17 @@ function cancelClose() {
   closing = false;
 }
 
-$: dialogId = id ?? generatedId;
+$: dialogId = id ? `${id}-popover` : generatedId;
 $: text = getLabels(locale, labels);
 $: resolvedDir = dir ?? (getLocaleDirection(locale) === "rtl" ? "rtl" : undefined);
 $: parsed = value.trim() ? parseColor(value) : null;
 $: isEmpty = !parsed;
 $: pickerValue = parsed ? value : "#336699";
 $: if (!focused) draft = value;
+$: if (readOnly && open) {
+  open = false;
+  dispatch("openChange", false);
+}
 
 function popoverManual(node: HTMLElement) {
   if (typeof node.showPopover === "function") {
@@ -121,7 +139,7 @@ function popoverManual(node: HTMLElement) {
 }
 
 function setOpen(next: boolean, restoreFocus = false) {
-  if (disabled && next) return;
+  if ((disabled || readOnly) && next) return;
   if (open !== next) {
     open = next;
     dispatch("openChange", next);
@@ -138,11 +156,13 @@ function emitValue(next: string) {
 }
 
 function commitValue(next: string, snapshot?: ColorSnapshot) {
+  if (readOnly) return;
   emitValue(next);
   handlePickerChangeEnd(next, snapshot);
 }
 
 function handlePickerChange(e: CustomEvent<string>) {
+  if (readOnly) return;
   emitValue(e.detail);
 }
 
@@ -151,11 +171,13 @@ function handlePickerChangeEnd(next: string, snapshot?: ColorSnapshot) {
   dispatch("changeEnd", next);
 }
 
-function onTextFocus() {
+function onTextFocus(e: FocusEvent) {
   focused = true;
+  onFocus?.(e);
 }
 
 function onTextInput(e: Event) {
+  if (readOnly) return;
   const raw = (e.target as HTMLInputElement).value;
   draft = raw;
   if (raw.trim() === "") {
@@ -170,8 +192,9 @@ function onTextInput(e: Event) {
   }
 }
 
-function onTextBlur() {
+function onTextBlur(e: FocusEvent) {
   focused = false;
+  onBlur?.(e);
   if (draft.trim() === "" && allowEmpty) {
     if (value !== "") commitValue("");
     else draft = "";
@@ -206,7 +229,7 @@ function onTextKeyDown(e: KeyboardEvent) {
 }
 
 function clear() {
-  if (disabled) return;
+  if (disabled || readOnly) return;
   commitValue("");
 }
 
@@ -226,6 +249,28 @@ async function copy() {
   }
 }
 
+function onFormReset(e: Event) {
+  if (resetTimer !== undefined) clearTimeout(resetTimer);
+  // Run after the native reset, which clears the text field, and after any preventDefault().
+  resetTimer = setTimeout(() => {
+    if (e.defaultPrevented) return;
+    setOpen(false);
+    const changed = value !== initialValue;
+    value = initialValue;
+    draft = initialValue;
+    textEl.value = initialValue;
+    if (changed) dispatch("change", initialValue);
+  });
+}
+
+function observeSize() {
+  resizeObserver?.disconnect();
+  if (typeof ResizeObserver === "undefined" || !swatchBtnEl || !panelEl) return;
+  resizeObserver = new ResizeObserver(() => updatePosition());
+  resizeObserver.observe(swatchBtnEl.closest(".cp-input-group") ?? swatchBtnEl);
+  resizeObserver.observe(panelEl);
+}
+
 function updatePosition() {
   if (!swatchBtnEl || !panelEl) return;
   const anchor = swatchBtnEl.closest(".cp-input-group") ?? swatchBtnEl;
@@ -235,7 +280,7 @@ function updatePosition() {
     anchor.getBoundingClientRect(),
     { width: panelEl.offsetWidth || 256, height: panelEl.offsetHeight || 280 },
     { width: window.innerWidth, height: window.innerHeight },
-    { side, align, dir: effectiveDir },
+    { side, align, dir: effectiveDir, sideOffset, collisionPadding },
   );
 }
 
@@ -270,6 +315,8 @@ function attachListeners() {
 }
 
 function detachListeners() {
+  resizeObserver?.disconnect();
+  resizeObserver = undefined;
   if (!listenersAttached || typeof window === "undefined") return;
   window.removeEventListener("pointerdown", onPointerDown, true);
   window.removeEventListener("keydown", onKeyDown);
@@ -283,13 +330,17 @@ async function syncOpenState(
   _side: PopoverSide,
   _align: PopoverAlign,
   _dir: ColorPickerDirection | undefined,
+  _sideOffset: number | undefined,
+  _collisionPadding: number | undefined,
 ) {
   if (isOpen) {
     cancelClose();
     rendered = true;
     attachListeners();
     await tick();
+    if (!open) return;
     updatePosition();
+    observeSize();
   } else {
     detachListeners();
     if (!rendered) return;
@@ -317,15 +368,19 @@ async function syncOpenState(
   }
 }
 
-$: void syncOpenState(open, side, align, resolvedDir);
+$: void syncOpenState(open, side, align, resolvedDir, sideOffset, collisionPadding);
 
 onMount(() => {
   generatedId = `cp-input-popover-${++colorInputUid}`;
+  formEl = rootEl.closest("form");
+  formEl?.addEventListener("reset", onFormReset);
 });
 
 onDestroy(() => {
   cancelClose();
   detachListeners();
+  formEl?.removeEventListener("reset", onFormReset);
+  if (resetTimer !== undefined) clearTimeout(resetTimer);
   if (copyTimer) clearTimeout(copyTimer);
 });
 </script>
@@ -336,6 +391,8 @@ onDestroy(() => {
   data-slot="color-input"
   data-theme={theme}
   data-disabled={disabled ? "true" : undefined}
+  data-invalid={invalid ? "" : undefined}
+  data-readonly={readOnly ? "" : undefined}
   dir={resolvedDir}
   class="cp-color-input-root {className}"
 >
@@ -364,9 +421,15 @@ onDestroy(() => {
     </button>
 
     <input
+      bind:this={textEl}
       type="text"
+      {id}
       data-slot="color-input-field"
       aria-label={text.formatValue(outputFormat)}
+      aria-invalid={invalid || undefined}
+      aria-describedby={ariaDescribedby}
+      readonly={readOnly}
+      {required}
       value={draft}
       {placeholder}
       {disabled}
@@ -428,7 +491,7 @@ onDestroy(() => {
         data-slot="color-input-clear"
         aria-label={text.clearColor}
         title={text.clearColor}
-        {disabled}
+        disabled={disabled || readOnly}
         class="cp-input-icon-btn"
         on:click={clear}
       >

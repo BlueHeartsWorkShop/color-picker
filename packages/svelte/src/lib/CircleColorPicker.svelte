@@ -10,7 +10,7 @@ import {
   type ColorSnapshot,
   formatSnapshot,
   getLocaleDirection,
-} from "@blueheart0/color-picker-core";
+} from "@blueheartsworkshop/color-picker-core";
 import { createEventDispatcher, onDestroy } from "svelte";
 import SwatchGrid from "./SwatchGrid.svelte";
 

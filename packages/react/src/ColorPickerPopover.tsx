@@ -9,11 +9,13 @@ import {
   computePopoverPosition,
   getLabels,
   getLocaleDirection,
+  getPopoverAnchorStyles,
   type PopoverAlign,
   type PopoverSide,
   type SwatchGroup,
+  supportsCssAnchorPositioning,
   toSafeCssColor,
-} from "@blueheart0/color-picker-core";
+} from "@blueheartsworkshop/color-picker-core";
 import type React from "react";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ColorPicker } from "./ColorPicker";
@@ -50,6 +52,8 @@ export interface ColorPickerPopoverProps {
   groups?: readonly SwatchGroup[];
   side?: PopoverSide;
   align?: PopoverAlign;
+  sideOffset?: number;
+  collisionPadding?: number;
   triggerLabel?: string;
   className?: string;
   children?: React.ReactNode;
@@ -78,6 +82,8 @@ export function ColorPickerPopover({
   groups,
   side = "bottom",
   align = "start",
+  sideOffset,
+  collisionPadding,
   triggerLabel,
   className,
   children,
@@ -89,6 +95,11 @@ export function ColorPickerPopover({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const dialogId = useId();
+  const anchorName = `--cp-anchor-${dialogId.replace(/[^a-zA-Z0-9_-]/g, "") || "0"}`;
+  const useAnchorPositioning = supportsCssAnchorPositioning();
+  const anchorStyles = useAnchorPositioning
+    ? getPopoverAnchorStyles(anchorName, { side, align, sideOffset, collisionPadding })
+    : undefined;
   const t = getLabels(locale, labels);
   const resolvedDir = dir ?? (getLocaleDirection(locale) === "rtl" ? "rtl" : undefined);
   const label = triggerLabel ?? t.openPicker;
@@ -157,6 +168,7 @@ export function ColorPickerPopover({
   };
 
   const updatePosition = useCallback(() => {
+    if (useAnchorPositioning) return;
     const triggerEl = triggerRef.current;
     const panelEl = panelRef.current;
     if (!triggerEl || !panelEl) return;
@@ -166,10 +178,19 @@ export function ColorPickerPopover({
       triggerEl.getBoundingClientRect(),
       { width: panelEl.offsetWidth || 256, height: panelEl.offsetHeight || 280 },
       { width: window.innerWidth, height: window.innerHeight },
-      { side, align, dir: effectiveDir },
+      { side, align, dir: effectiveDir, sideOffset, collisionPadding },
     );
     setCoords(pos);
-  }, [side, align, resolvedDir]);
+  }, [useAnchorPositioning, side, align, resolvedDir, sideOffset, collisionPadding]);
+
+  useEffect(() => {
+    if (!isOpen || !rendered || useAnchorPositioning || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => updatePosition());
+    for (const el of [triggerRef.current, panelRef.current]) {
+      if (el) observer.observe(el);
+    }
+    return () => observer.disconnect();
+  }, [isOpen, rendered, useAnchorPositioning, updatePosition]);
 
   useLayoutEffect(() => {
     const panelEl = panelRef.current;
@@ -182,7 +203,7 @@ export function ColorPickerPopover({
         // Already open.
       }
     }
-    updatePosition();
+    if (!useAnchorPositioning) updatePosition();
     return () => {
       if (typeof panelEl.hidePopover === "function") {
         try {
@@ -192,7 +213,7 @@ export function ColorPickerPopover({
         }
       }
     };
-  }, [rendered, updatePosition]);
+  }, [rendered, useAnchorPositioning, updatePosition]);
 
   useEffect(() => {
     if (!isOpen || !rendered || closing) return;
@@ -229,16 +250,20 @@ export function ColorPickerPopover({
     root?.addEventListener("focusout", onFocusOut);
     window.addEventListener("pointerdown", onPointerDown, true);
     window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("resize", updatePosition);
-    window.addEventListener("scroll", updatePosition, true);
+    if (!useAnchorPositioning) {
+      window.addEventListener("resize", updatePosition);
+      window.addEventListener("scroll", updatePosition, true);
+    }
     return () => {
       root?.removeEventListener("focusout", onFocusOut);
       window.removeEventListener("pointerdown", onPointerDown, true);
       window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("resize", updatePosition);
-      window.removeEventListener("scroll", updatePosition, true);
+      if (!useAnchorPositioning) {
+        window.removeEventListener("resize", updatePosition);
+        window.removeEventListener("scroll", updatePosition, true);
+      }
     };
-  }, [isOpen, setOpen, updatePosition]);
+  }, [isOpen, setOpen, useAnchorPositioning, updatePosition]);
 
   const renderContent = () => {
     if (children) return children;
@@ -285,12 +310,14 @@ export function ColorPickerPopover({
         ref={triggerRef}
         type="button"
         data-slot="popover-trigger"
+        data-anchor-trigger={useAnchorPositioning ? "true" : undefined}
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         aria-controls={isOpen ? dialogId : undefined}
         aria-label={`${label}: ${currentValue}`}
         disabled={disabled}
         className="cp-popover-trigger"
+        style={anchorStyles ? (anchorStyles.triggerStyle as React.CSSProperties) : undefined}
         onClick={() => setOpen(!isOpen)}
       >
         <span className="cp-popover-trigger-swatch">
@@ -322,10 +349,15 @@ export function ColorPickerPopover({
           dir={resolvedDir}
           aria-label={label}
           data-slot="popover-content"
-          data-side={coords.side}
+          data-side={useAnchorPositioning ? side : coords.side}
+          data-anchor-positioned={useAnchorPositioning ? "true" : undefined}
           data-closing={closing ? "true" : undefined}
           className="cp-popover-content"
-          style={{ top: `${coords.top}px`, left: `${coords.left}px` }}
+          style={
+            useAnchorPositioning
+              ? (anchorStyles?.contentStyle as React.CSSProperties)
+              : { top: `${coords.top}px`, left: `${coords.left}px` }
+          }
         >
           {renderContent()}
         </div>

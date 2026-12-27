@@ -7,9 +7,9 @@ import {
   SliderColorPicker,
   SwatchesColorPicker,
   WheelColorPicker,
-} from "@blueheart0/color-picker-svelte";
+} from "@blueheartsworkshop/color-picker-svelte";
 import type { Meta, StoryObj } from "@storybook/svelte-vite";
-import "@blueheart0/color-picker-core/styles.css";
+import "@blueheartsworkshop/color-picker-core/styles.css";
 import StoryDemos from "./StoryDemos.svelte";
 
 const meta: Meta = {
@@ -29,13 +29,14 @@ const meta: Meta = {
     recentColors: { control: "object", description: "Swatches shown under the inputs (bindable)." },
     outputFormat: {
       control: "select",
-      options: ["hex", "rgb", "hsl", "oklch"],
+      options: ["hex", "rgb", "hsl", "oklch", "p3"],
       description: "Format passed to onChange / onChangeEnd / hidden input.",
     },
     locale: {
       control: "inline-radio",
-      options: ["en", "ko", "ja", "zh", "ar"],
-      description: "Built-in ARIA labels & screen-reader color descriptions (EN/KO/JA/ZH/AR; AR auto-enables RTL).",
+      options: ["en", "ko", "ja", "zh", "ar", "es", "fr", "de", "pt"],
+      description:
+        "Built-in ARIA labels & screen-reader color descriptions (EN/KO/JA/ZH/AR/ES/FR/DE/PT; AR auto-enables RTL).",
     },
     dir: {
       control: "inline-radio",
@@ -50,7 +51,18 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 type DemoMode =
-  "popover" | "custom" | "controlled" | "themes" | "contrast" | "oklch" | "color-input" | "rtl-popover-input";
+  | "popover"
+  | "custom"
+  | "controlled"
+  | "themes"
+  | "contrast"
+  | "oklch"
+  | "color-input"
+  | "rtl-popover-input"
+  | "gradient"
+  | "compound"
+  | "contrast-tools"
+  | "european-locales";
 
 const sharedProps = (args: Record<string, unknown>) => ({
   locale: args.locale,
@@ -136,3 +148,7 @@ export const ArabicRtlLocale: Story = {
   }),
 };
 export const RtlPopoverAndInput: Story = { render: demo("rtl-popover-input") };
+export const Gradient: Story = { render: demo("gradient") };
+export const CompoundUnstyled: Story = { render: demo("compound") };
+export const ContrastTools: Story = { render: demo("contrast-tools") };
+export const EuropeanLocales: Story = { render: demo("european-locales") };

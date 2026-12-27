@@ -3,11 +3,15 @@ import {
   type ColorPickerDirection,
   type ColorPickerLabels,
   type ColorPickerLocale,
+  findNearestAccessibleColor,
+  getApcaReport,
   getContrastReport,
   getLabels,
   getLocaleDirection,
+  parseColor,
+  rgbaToHex,
   toSafeCssColor,
-} from "@blueheart0/color-picker-core";
+} from "@blueheartsworkshop/color-picker-core";
 import { computed } from "vue";
 
 const props = withDefaults(
@@ -17,27 +21,53 @@ const props = withDefaults(
     locale?: ColorPickerLocale;
     dir?: ColorPickerDirection;
     labels?: Partial<ColorPickerLabels>;
+    algorithm?: "wcag" | "apca";
+    autoFix?: boolean;
   }>(),
   {
     locale: "en",
     dir: undefined,
     labels: undefined,
+    algorithm: "wcag",
+    autoFix: false,
   },
 );
 
+const emit = defineEmits<{
+  autoFix: [hex: string];
+}>();
+
 const l = computed(() => getLabels(props.locale, props.labels));
 const resolvedDir = computed(() => props.dir ?? (getLocaleDirection(props.locale) === "rtl" ? "rtl" : undefined));
-const report = computed(() => getContrastReport(props.foreground, props.background));
+const result = computed(() => {
+  if (props.algorithm === "apca") {
+    const apca = getApcaReport(props.foreground, props.background);
+    if (!apca) return null;
+    return { value: `Lc ${apca.lc.toFixed(1)}`, level: apca.level, pass: apca.absLc >= 60 };
+  }
+  const wcag = getContrastReport(props.foreground, props.background);
+  if (!wcag) return null;
+  return { value: `${wcag.ratio.toFixed(2)}:1`, level: wcag.level, pass: wcag.aa };
+});
+
+const fixed = computed(() => {
+  if (!props.autoFix || !result.value || result.value.pass) return null;
+  const next = findNearestAccessibleColor(props.foreground, props.background, 4.5);
+  const current = parseColor(props.foreground);
+  // An APCA failure can already meet WCAG 4.5, which would make the button a no-op.
+  if (!next || !current || next === rgbaToHex(current, true)) return null;
+  return next;
+});
 </script>
 
 <template>
   <div
-    v-if="report"
+    v-if="result"
     data-slot="contrast-badge"
     role="group"
     :dir="resolvedDir"
     class="cp-contrast-badge"
-    :aria-label="`${l.contrastLabel}: ${report.ratio.toFixed(2)}:1 (${report.level})`"
+    :aria-label="`${l.contrastLabel}: ${result.value} (${result.level})`"
   >
     <span
       class="cp-contrast-sample"
@@ -46,9 +76,10 @@ const report = computed(() => getContrastReport(props.foreground, props.backgrou
     >
       Aa
     </span>
-    <span class="cp-contrast-ratio">{{ report.ratio.toFixed(2) }}:1</span>
-    <span class="cp-contrast-pill" :data-pass="report.aa ? 'true' : 'false'">
-      {{ report.level }}
+    <span class="cp-contrast-ratio">{{ result.value }}</span>
+    <span class="cp-contrast-pill" :data-pass="result.pass ? 'true' : 'false'">
+      {{ result.level }}
     </span>
+    <button v-if="fixed" type="button" class="cp-contrast-autofix" @click="emit('autoFix', fixed)">Fix</button>
   </div>
 </template>

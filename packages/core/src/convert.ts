@@ -1,3 +1,5 @@
+import { CSS_NAMED_COLORS } from "./named-colors";
+
 export interface Rgba {
   r: number; // 0-255
   g: number; // 0-255
@@ -19,10 +21,24 @@ export interface Hsla {
   a: number; // 0-1
 }
 
+export interface Hwba {
+  h: number; // 0-360
+  w: number; // 0-1
+  b: number; // 0-1
+  a: number; // 0-1
+}
+
 export interface Oklcha {
   l: number; // 0-1
   c: number; // 0-0.4
   h: number; // 0-360
+  a: number; // 0-1
+}
+
+export interface DisplayP3a {
+  r: number; // 0-1
+  g: number; // 0-1
+  b: number; // 0-1
   a: number; // 0-1
 }
 
@@ -37,7 +53,7 @@ export interface ContrastReport {
 }
 
 export type ColorPickerTheme = "neutral" | "ocean" | "emerald" | "amber" | "rose";
-export type ColorFormat = "hex" | "rgb" | "hsl" | "oklch";
+export type ColorFormat = "hex" | "rgb" | "hsl" | "oklch" | "p3";
 
 export const clamp = (n: number, min: number, max: number) => {
   if (!Number.isFinite(n)) return min;
@@ -97,6 +113,27 @@ export function hslToHsv({ h, s, l, a }: Hsla): Hsva {
   return { h: ((h % 360) + 360) % 360, s: clamp(sv, 0, 1), v: clamp(v, 0, 1), a: clamp(a, 0, 1) };
 }
 
+/** Converts HWB to sRGBA. Whiteness and blackness are fractions. */
+export function hwbToRgb({ h, w, b, a }: Hwba): Rgba {
+  const white = clamp(w, 0, 1);
+  const black = clamp(b, 0, 1);
+  const alpha = clamp(a, 0, 1);
+  const total = white + black;
+  if (total >= 1) {
+    const gray = Math.round((white / total) * 255);
+    return { r: gray, g: gray, b: gray, a: alpha };
+  }
+
+  const v = 1 - black;
+  return hsvToRgb({ h: Number.isFinite(h) ? h : 0, s: (v - white) / v, v, a: alpha });
+}
+
+/** Converts sRGBA to HWB, preserving the hue hint for achromatic colors. */
+export function rgbToHwb(rgb: Rgba, hueHint = 0): Hwba {
+  const { h, s, v, a } = rgbToHsv(rgb, hueHint);
+  return { h, w: v * (1 - s), b: 1 - v, a };
+}
+
 const hex2 = (n: number) => clamp(Math.round(n), 0, 255).toString(16).padStart(2, "0");
 
 export function rgbaToHex({ r, g, b, a }: Rgba, withAlpha = false): string {
@@ -105,14 +142,57 @@ export function rgbaToHex({ r, g, b, a }: Rgba, withAlpha = false): string {
 }
 
 const HEX_RE = /^#?([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
-const RGB_RE = /^rgba?\(\s*(\d{1,3})\s*[, ]\s*(\d{1,3})\s*[, ]\s*(\d{1,3})\s*(?:[,/]\s*(\d*\.?\d+)(%?)\s*)?\)$/i;
-const HSL_RE =
-  /^hsla?\(\s*(-?\d*\.?\d+)(?:deg)?\s*[, ]\s*(\d*\.?\d+)%\s*[, ]\s*(\d*\.?\d+)%\s*(?:[,/]\s*(\d*\.?\d+)(%?)\s*)?\)$/i;
-const OKLCH_RE = /^oklch\(\s*(\d*\.?\d+)(%?)\s+(\d*\.?\d+)\s+(-?\d*\.?\d+)(?:deg)?\s*(?:\/\s*(\d*\.?\d+)(%?)\s*)?\)$/i;
+const COLOR_FUNCTION_RE = /^(rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(([^()]*)\)$/;
+const COLOR_P3_RE = /^color\(\s*display-p3\s+([^()]*)\)$/i;
+const COMPONENT_RE = /^([+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?)(%|deg|grad|rad|turn)?$/;
+
+// Comma-style rgb()/hsl() keeps accepting the mixed separators that earlier releases allowed.
+const LEGACY_ARGS_RE = /^\s*([^\s,/]+)(?:\s*,\s*|\s+)([^\s,/]+)(?:\s*,\s*|\s+)([^\s,/]+)(?:\s*[,/]\s*([^\s,/]+))?\s*$/;
+// Keeps huge Lab/Oklab inputs from overflowing into NaN channels.
+const AXIS_LIMIT = 1000;
+
+interface ColorComponent {
+  value: number;
+  unit: string;
+}
+
+function parseComponent(token: string): ColorComponent | null {
+  const match = COMPONENT_RE.exec(token);
+  if (!match) return null;
+  const value = Number(match[1]);
+  return Number.isFinite(value) ? { value, unit: match[2] ?? "" } : null;
+}
+
+function numberOrPercent({ value, unit }: ColorComponent, percentScale: number): number {
+  if (unit === "%") return (value / 100) * percentScale;
+  return unit === "" ? value : NaN;
+}
+
+function angleInDegrees({ value, unit }: ColorComponent): number {
+  switch (unit) {
+    case "":
+    case "deg":
+      return value;
+    case "grad":
+      return (value % 400) * 0.9;
+    case "rad":
+      return ((value % (2 * Math.PI)) * 180) / Math.PI;
+    case "turn":
+      return (value % 1) * 360;
+    default:
+      return NaN;
+  }
+}
 
 const srgbToLinear = (c: number) => {
   const v = clamp(c, 0, 255) / 255;
   return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+};
+
+const srgbChannelToLinear = (v: number) => {
+  const sign = v < 0 ? -1 : 1;
+  const abs = Math.abs(v);
+  return sign * (abs <= 0.04045 ? abs / 12.92 : ((abs + 0.055) / 1.055) ** 2.4);
 };
 
 const linearToSrgb = (v: number) => {
@@ -120,12 +200,31 @@ const linearToSrgb = (v: number) => {
   return c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055;
 };
 
-/** Converts sRGBA to OKLCH using Björn Ottosson's Oklab matrices. */
-export function rgbToOklch({ r, g, b, a }: Rgba, hueHint = 0): Oklcha {
-  const lr = srgbToLinear(r);
-  const lg = srgbToLinear(g);
-  const lb = srgbToLinear(b);
+const linearSrgbToXyz = (lr: number, lg: number, lb: number) => ({
+  x: 0.4123907992659595 * lr + 0.357584339383878 * lg + 0.1804807884018343 * lb,
+  y: 0.2126390058715104 * lr + 0.715168678767756 * lg + 0.0721923153607337 * lb,
+  z: 0.0193308187155918 * lr + 0.1191947797946259 * lg + 0.9505321522496607 * lb,
+});
 
+const xyzToLinearSrgb = (x: number, y: number, z: number) => ({
+  r: 3.2409699419045226 * x - 1.537383177570094 * y - 0.4986107602930034 * z,
+  g: -0.9692436362808796 * x + 1.8759675015077202 * y + 0.0415550574071756 * z,
+  b: 0.0556300796969937 * x - 0.2039769588889765 * y + 1.0569715142428786 * z,
+});
+
+const xyzToLinearDisplayP3 = (x: number, y: number, z: number) => ({
+  r: 2.493496911941425 * x - 0.9313836179191239 * y - 0.4027107844507168 * z,
+  g: -0.8294889695615747 * x + 1.7626640603183463 * y + 0.0236246858419436 * z,
+  b: 0.0358458302437845 * x - 0.0761723892680418 * y + 0.9568845240076872 * z,
+});
+
+const linearDisplayP3ToXyz = (pr: number, pg: number, pb: number) => ({
+  x: 0.4865709486482162 * pr + 0.2656676931690931 * pg + 0.1982172852343625 * pb,
+  y: 0.2289745640697488 * pr + 0.6917385218365064 * pg + 0.079286914093745 * pb,
+  z: 0.0451133818589026 * pg + 1.043944368900976 * pb,
+});
+
+function linearSrgbToOklchUnclamped(lr: number, lg: number, lb: number, a: number, hueHint = 0): Oklcha {
   const l_ = 0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb;
   const m_ = 0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb;
   const s_ = 0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb;
@@ -141,17 +240,16 @@ export function rgbToOklch({ r, g, b, a }: Rgba, hueHint = 0): Oklcha {
   const C = Math.hypot(labA, labB);
   const H = C < 1e-6 ? ((hueHint % 360) + 360) % 360 : ((Math.atan2(labB, labA) * 180) / Math.PI + 360) % 360;
 
-  return { l: clamp(L, 0, 1), c: clamp(C, 0, 0.4), h: H, a: clamp(a, 0, 1) };
+  return { l: clamp(L, 0, 1), c: Math.max(0, C), h: H, a: clamp(a, 0, 1) };
 }
 
-/** Converts OKLCH to sRGBA (gamut-clamped to sRGB). */
-export function oklchToRgb({ l, c, h, a }: Oklcha): Rgba {
-  const L = clamp(l, 0, 1);
-  const C = clamp(c, 0, 0.4);
-  const rad = ((((h % 360) + 360) % 360) * Math.PI) / 180;
-  const labA = C * Math.cos(rad);
-  const labB = C * Math.sin(rad);
+/** Converts sRGBA to OKLCH using Björn Ottosson's Oklab matrices. */
+export function rgbToOklch({ r, g, b, a }: Rgba, hueHint = 0): Oklcha {
+  const oklch = linearSrgbToOklchUnclamped(srgbToLinear(r), srgbToLinear(g), srgbToLinear(b), a, hueHint);
+  return { ...oklch, c: clamp(oklch.c, 0, 0.4) };
+}
 
+function oklabToLinearSrgb(L: number, labA: number, labB: number): { r: number; g: number; b: number } {
   const l_ = L + 0.3963377774 * labA + 0.2158037573 * labB;
   const m_ = L - 0.1055613458 * labA - 0.0638541728 * labB;
   const s_ = L - 0.0894841775 * labA - 1.291485548 * labB;
@@ -160,10 +258,121 @@ export function oklchToRgb({ l, c, h, a }: Oklcha): Rgba {
   const m3 = m_ * m_ * m_;
   const s3 = s_ * s_ * s_;
 
-  const lr = 4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3;
-  const lg = -1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3;
-  const lb = -0.0041960863 * l3 - 0.7034186147 * m3 + 1.707614701 * s3;
+  return {
+    r: 4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3,
+    g: -1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3,
+    b: -0.0041960863 * l3 - 0.7034186147 * m3 + 1.707614701 * s3,
+  };
+}
 
+/** Converts OKLCH to unclamped linear sRGB (CSS Color 4). */
+export function oklchToLinearSrgb({ l, c, h, a }: Oklcha): { r: number; g: number; b: number; a: number } {
+  const L = clamp(l, 0, 1);
+  const C = Number.isFinite(c) ? Math.max(0, c) : 0;
+  const rad = ((((h % 360) + 360) % 360) * Math.PI) / 180;
+  const { r, g, b } = oklabToLinearSrgb(L, C * Math.cos(rad), C * Math.sin(rad));
+  return { r, g, b, a: clamp(a, 0, 1) };
+}
+
+function oklchToLinearDisplayP3(oklch: Oklcha): { r: number; g: number; b: number; a: number } {
+  const { r: lr, g: lg, b: lb, a } = oklchToLinearSrgb(oklch);
+  const { x, y, z } = linearSrgbToXyz(lr, lg, lb);
+  const { r, g, b } = xyzToLinearDisplayP3(x, y, z);
+  return { r, g, b, a };
+}
+
+/** Returns true when an OKLCH color fits inside the sRGB gamut within `epsilon`. */
+export function isInSrgbGamut(oklch: Oklcha, epsilon = 1e-4): boolean {
+  const { r, g, b } = oklchToLinearSrgb(oklch);
+  const min = -epsilon;
+  const max = 1 + epsilon;
+  return r >= min && r <= max && g >= min && g <= max && b >= min && b <= max;
+}
+
+/** Returns true when an OKLCH color fits inside the Display P3 gamut within `epsilon`. */
+export function isInDisplayP3Gamut(oklch: Oklcha, epsilon = 1e-4): boolean {
+  const { r, g, b } = oklchToLinearDisplayP3(oklch);
+  const min = -epsilon;
+  const max = 1 + epsilon;
+  return r >= min && r <= max && g >= min && g <= max && b >= min && b <= max;
+}
+
+/** Converts OKLCH to Display P3 (CSS Color 4, clamped to [0, 1]). */
+export function oklchToDisplayP3(oklch: Oklcha): DisplayP3a {
+  const { r, g, b, a } = oklchToLinearDisplayP3(oklch);
+  return {
+    r: linearToSrgb(r),
+    g: linearToSrgb(g),
+    b: linearToSrgb(b),
+    a,
+  };
+}
+
+/** Converts Display P3 to OKLCH (CSS Color 4), preserving out-of-sRGB-gamut chroma. */
+export function displayP3ToOklch({ r, g, b, a }: DisplayP3a, hueHint = 0): Oklcha {
+  const pr = srgbChannelToLinear(clamp(r, 0, 1));
+  const pg = srgbChannelToLinear(clamp(g, 0, 1));
+  const pb = srgbChannelToLinear(clamp(b, 0, 1));
+  const { x, y, z } = linearDisplayP3ToXyz(pr, pg, pb);
+  const { r: lr, g: lg, b: lb } = xyzToLinearSrgb(x, y, z);
+  return linearSrgbToOklchUnclamped(lr, lg, lb, a, hueHint);
+}
+
+/** Converts sRGBA (0..255) to Display P3 (0..1). */
+export function rgbToDisplayP3({ r, g, b, a }: Rgba): DisplayP3a {
+  const { x, y, z } = linearSrgbToXyz(srgbToLinear(r), srgbToLinear(g), srgbToLinear(b));
+  const { r: pr, g: pg, b: pb } = xyzToLinearDisplayP3(x, y, z);
+  return {
+    r: linearToSrgb(pr),
+    g: linearToSrgb(pg),
+    b: linearToSrgb(pb),
+    a: clamp(a, 0, 1),
+  };
+}
+
+/** Converts Display P3 (0..1) to gamut-clamped sRGBA (0..255). */
+export function displayP3ToRgb({ r, g, b, a }: DisplayP3a): Rgba {
+  const pr = srgbChannelToLinear(clamp(r, 0, 1));
+  const pg = srgbChannelToLinear(clamp(g, 0, 1));
+  const pb = srgbChannelToLinear(clamp(b, 0, 1));
+  const { x, y, z } = linearDisplayP3ToXyz(pr, pg, pb);
+  const { r: lr, g: lg, b: lb } = xyzToLinearSrgb(x, y, z);
+  return linearRgbToRgba(lr, lg, lb, a);
+}
+
+/** Converts OKLCH to sRGBA (gamut-clamped to sRGB). */
+export function oklchToRgb({ l, c, h, a }: Oklcha): Rgba {
+  const L = clamp(l, 0, 1);
+  const C = clamp(c, 0, 0.4);
+  const rad = ((((h % 360) + 360) % 360) * Math.PI) / 180;
+  return oklabToRgb(L, C * Math.cos(rad), C * Math.sin(rad), a);
+}
+
+function oklabToRgb(L: number, labA: number, labB: number, a: number): Rgba {
+  const { r, g, b } = oklabToLinearSrgb(L, labA, labB);
+  return linearRgbToRgba(r, g, b, a);
+}
+
+function labToRgb(l: number, labA: number, labB: number, a: number): Rgba {
+  const f = (l + 16) / 116;
+  const toXyz = (value: number) => (value > 6 / 29 ? value ** 3 : (116 * value - 16) / (24389 / 27));
+  // D50 reference white, followed by Bradford adaptation to D65.
+  const x50 = (0.3457 / 0.3585) * toXyz(f + labA / 500);
+  const y50 = toXyz(f);
+  const z50 = ((1 - 0.3457 - 0.3585) / 0.3585) * toXyz(f - labB / 200);
+  const x = 0.955473421488075 * x50 - 0.02309845494876471 * y50 + 0.06325924320057072 * z50;
+  const y = -0.0283697093338637 * x50 + 1.0099953980813041 * y50 + 0.021041441191917323 * z50;
+  const z = 0.012314014864481998 * x50 - 0.020507649298898964 * y50 + 1.330365926242124 * z50;
+
+  return linearRgbToRgba(
+    3.2409699419045226 * x - 1.537383177570094 * y - 0.4986107602930034 * z,
+    -0.9692436362808796 * x + 1.8759675015077202 * y + 0.0415550574071756 * z,
+    0.0556300796969937 * x - 0.2039769588889765 * y + 1.0569715142428786 * z,
+    a,
+  );
+}
+
+function linearRgbToRgba(lr: number, lg: number, lb: number, a: number): Rgba {
   return {
     r: Math.round(linearToSrgb(lr) * 255),
     g: Math.round(linearToSrgb(lg) * 255),
@@ -172,51 +381,161 @@ export function oklchToRgb({ l, c, h, a }: Oklcha): Rgba {
   };
 }
 
-/** Parses `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `rgba()`, `hsl()`, `hsla()`, `oklch()`, and `transparent`. */
+/** Parses `color(display-p3 r g b)` and `color(display-p3 r g b / a)` (supports numbers and `%`). */
+export function parseDisplayP3(input: string): DisplayP3a | null {
+  const match = COLOR_P3_RE.exec(input.trim().toLowerCase());
+  if (!match) return null;
+  const parts = match[1].split("/");
+  if (parts.length > 2) return null;
+  const channels = parts[0].trim().split(/\s+/);
+  const alphaToken = parts.length === 2 ? parts[1].trim() : undefined;
+  if (channels.length !== 3 || (parts.length === 2 && !alphaToken)) return null;
+  const [first, second, third] = channels.map(parseComponent);
+  const opacity = parseComponent(alphaToken ?? "1");
+  if (!first || !second || !third || !opacity) return null;
+  const [r, g, b] = [first, second, third].map((ch) => numberOrPercent(ch, 1));
+  const alpha = numberOrPercent(opacity, 1);
+  if (![r, g, b, alpha].every(Number.isFinite)) return null;
+  return {
+    r: clamp(r, 0, 1),
+    g: clamp(g, 0, 1),
+    b: clamp(b, 0, 1),
+    a: clamp(alpha, 0, 1),
+  };
+}
+
+function parseOkFunction(name: "oklab" | "oklch", args: string, hueHint = 0): Oklcha | null {
+  if (args.includes(",")) return null;
+  const parts = args.split("/");
+  if (parts.length > 2) return null;
+  const channels = parts[0].trim().split(/\s+/);
+  const alphaToken = parts.length === 2 ? parts[1].trim() : undefined;
+  if (channels.length !== 3 || (parts.length === 2 && !alphaToken)) return null;
+  const [first, second, third] = channels.map(parseComponent);
+  const opacity = parseComponent(alphaToken ?? "1");
+  if (!first || !second || !third || !opacity) return null;
+  const alpha = numberOrPercent(opacity, 1);
+  const lightness = numberOrPercent(first, 1);
+  if (!Number.isFinite(alpha) || !Number.isFinite(lightness)) return null;
+  const l = clamp(lightness, 0, 1);
+  const a = clamp(alpha, 0, 1);
+
+  if (name === "oklch") {
+    const chroma = numberOrPercent(second, 0.4);
+    const h = angleInDegrees(third);
+    if (!Number.isFinite(chroma) || !Number.isFinite(h)) return null;
+    return { l, c: clamp(chroma, 0, AXIS_LIMIT), h: ((h % 360) + 360) % 360, a };
+  }
+
+  const rawA = numberOrPercent(second, 0.4);
+  const rawB = numberOrPercent(third, 0.4);
+  if (!Number.isFinite(rawA) || !Number.isFinite(rawB)) return null;
+  const labA = clamp(rawA, -AXIS_LIMIT, AXIS_LIMIT);
+  const labB = clamp(rawB, -AXIS_LIMIT, AXIS_LIMIT);
+  const c = Math.hypot(labA, labB);
+  const h = c < 1e-6 ? ((hueHint % 360) + 360) % 360 : ((Math.atan2(labB, labA) * 180) / Math.PI + 360) % 360;
+  return { l, c, h, a };
+}
+
+/**
+ * Parses a CSS color string to OKLCH while preserving out-of-sRGB-gamut values for
+ * `oklch(...)`, `oklab(...)`, and `color(display-p3 ...)`.
+ */
+export function parseColorToOklch(input: string, hueHint = 0): Oklcha | null {
+  const p3 = parseDisplayP3(input);
+  if (p3) return displayP3ToOklch(p3, hueHint);
+  const match = COLOR_FUNCTION_RE.exec(input.trim().toLowerCase());
+  if (match && (match[1] === "oklch" || match[1] === "oklab")) {
+    return parseOkFunction(match[1], match[2], hueHint);
+  }
+  const rgba = parseColor(input);
+  return rgba ? rgbToOklch(rgba, hueHint) : null;
+}
+
+/** Parses hex, CSS named colors, and supported CSS color functions into sRGBA. */
 export function parseColor(input: string): Rgba | null {
-  const str = input.trim();
-  if (str.toLowerCase() === "transparent") return { r: 0, g: 0, b: 0, a: 0 };
-  const hex = HEX_RE.exec(str);
+  const str = input.trim().toLowerCase();
+  if (str === "transparent") return { r: 0, g: 0, b: 0, a: 0 };
+  const named = CSS_NAMED_COLORS[str];
+  const hex = HEX_RE.exec(typeof named === "string" ? named : str);
   if (hex) {
     let h = hex[1];
     if (h.length <= 4) h = h.replace(/./g, (c) => c + c);
     const n = (i: number) => parseInt(h.slice(i, i + 2), 16);
     return { r: n(0), g: n(2), b: n(4), a: h.length === 8 ? n(6) / 255 : 1 };
   }
-  const rgb = RGB_RE.exec(str);
-  if (rgb) {
-    const alpha = rgb[4] === undefined ? 1 : rgb[5] ? Number(rgb[4]) / 100 : Number(rgb[4]);
-    return {
-      r: clamp(Number(rgb[1]), 0, 255),
-      g: clamp(Number(rgb[2]), 0, 255),
-      b: clamp(Number(rgb[3]), 0, 255),
-      a: clamp(alpha, 0, 1),
-    };
+
+  const p3 = parseDisplayP3(str);
+  if (p3) return displayP3ToRgb(p3);
+
+  const match = COLOR_FUNCTION_RE.exec(str);
+  if (!match) return null;
+  const [, name, args] = match;
+  const isRgb = name === "rgb" || name === "rgba";
+  const isHsl = name === "hsl" || name === "hsla";
+  const legacy = args.includes(",");
+  let channels: string[];
+  let alphaToken: string | undefined;
+
+  if (legacy) {
+    const parts = LEGACY_ARGS_RE.exec(args);
+    if ((!isRgb && !isHsl) || !parts) return null;
+    channels = parts.slice(1, 4);
+    alphaToken = parts[4];
+  } else {
+    const parts = args.split("/");
+    if (parts.length > 2) return null;
+    channels = parts[0].trim().split(/\s+/);
+    alphaToken = parts[1]?.trim();
   }
-  const hsl = HSL_RE.exec(str);
-  if (hsl) {
-    const alpha = hsl[4] === undefined ? 1 : hsl[5] ? Number(hsl[4]) / 100 : Number(hsl[4]);
-    return hsvToRgb(
-      hslToHsv({
-        h: Number(hsl[1]),
-        s: clamp(Number(hsl[2]) / 100, 0, 1),
-        l: clamp(Number(hsl[3]) / 100, 0, 1),
-        a: clamp(alpha, 0, 1),
-      }),
-    );
+
+  if (channels.length !== 3) return null;
+  const [first, second, third] = channels.map(parseComponent);
+  const opacity = parseComponent(alphaToken ?? "1");
+  if (!first || !second || !third || !opacity) return null;
+  const alpha = numberOrPercent(opacity, 1);
+  if (!Number.isFinite(alpha)) return null;
+  const a = clamp(alpha, 0, 1);
+
+  if (isRgb) {
+    if (legacy && (first.unit !== second.unit || first.unit !== third.unit)) return null;
+    const [r, g, b] = [first, second, third].map((channel) => numberOrPercent(channel, 255));
+    if (![r, g, b].every(Number.isFinite)) return null;
+    const toByte = (channel: number) => Math.round(clamp(channel, 0, 255));
+    return { r: toByte(r), g: toByte(g), b: toByte(b), a };
   }
-  const oklch = OKLCH_RE.exec(str);
-  if (oklch) {
-    const lVal = oklch[2] ? Number(oklch[1]) / 100 : Number(oklch[1]);
-    const alpha = oklch[5] === undefined ? 1 : oklch[6] ? Number(oklch[5]) / 100 : Number(oklch[5]);
-    return oklchToRgb({
-      l: clamp(lVal, 0, 1),
-      c: clamp(Number(oklch[3]), 0, 0.4),
-      h: Number(oklch[4]),
-      a: clamp(alpha, 0, 1),
-    });
+
+  if (isHsl || name === "hwb") {
+    const h = angleInDegrees(first);
+    if (!Number.isFinite(h) || second.unit !== "%" || third.unit !== "%") return null;
+    const p = clamp(second.value / 100, 0, 1);
+    const q = clamp(third.value / 100, 0, 1);
+    return isHsl ? hsvToRgb(hslToHsv({ h, s: p, l: q, a })) : hwbToRgb({ h, w: p, b: q, a });
   }
-  return null;
+
+  const isOk = name === "oklab" || name === "oklch";
+  const lightnessMax = isOk ? 1 : 100;
+  const lightness = numberOrPercent(first, lightnessMax);
+  if (!Number.isFinite(lightness)) return null;
+  const l = clamp(lightness, 0, lightnessMax);
+
+  if (name === "lch" || name === "oklch") {
+    const chroma = numberOrPercent(second, isOk ? 0.4 : 150);
+    const h = angleInDegrees(third);
+    if (!Number.isFinite(chroma) || !Number.isFinite(h)) return null;
+    const c = clamp(chroma, 0, AXIS_LIMIT);
+    if (isOk) return oklchToRgb({ l, c, h, a });
+    const radians = ((h % 360) * Math.PI) / 180;
+    return labToRgb(l, c * Math.cos(radians), c * Math.sin(radians), a);
+  }
+
+  const axisScale = isOk ? 0.4 : 125;
+  const rawA = numberOrPercent(second, axisScale);
+  const rawB = numberOrPercent(third, axisScale);
+  if (!Number.isFinite(rawA) || !Number.isFinite(rawB)) return null;
+  const labA = clamp(rawA, -AXIS_LIMIT, AXIS_LIMIT);
+  const labB = clamp(rawB, -AXIS_LIMIT, AXIS_LIMIT);
+  return isOk ? oklabToRgb(l, labA, labB, a) : labToRgb(l, labA, labB, a);
 }
 
 export function formatRgb({ r, g, b, a }: Rgba): string {
@@ -228,6 +547,21 @@ export function formatHsl({ h, s, l, a }: Hsla): string {
   const ss = Math.round(s * 100);
   const ll = Math.round(l * 100);
   return a < 1 ? `hsla(${hh}, ${ss}%, ${ll}%, ${Math.round(a * 100) / 100})` : `hsl(${hh}, ${ss}%, ${ll}%)`;
+}
+
+const formatUnit4 = (n: number) => {
+  const v = Number(clamp(n, 0, 1).toFixed(4));
+  return v === 0 ? "0" : String(v);
+};
+
+export function formatDisplayP3({ r, g, b, a }: DisplayP3a): string {
+  const rr = formatUnit4(r);
+  const gg = formatUnit4(g);
+  const bb = formatUnit4(b);
+  const alpha = clamp(a, 0, 1);
+  return alpha >= 0.9995
+    ? `color(display-p3 ${rr} ${gg} ${bb})`
+    : `color(display-p3 ${rr} ${gg} ${bb} / ${formatUnit4(alpha)})`;
 }
 
 export function formatOklch({ l, c, h, a }: Oklcha): string {

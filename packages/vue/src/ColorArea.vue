@@ -2,12 +2,14 @@
 import {
   type ColorPickerLabels,
   type ColorPickerLocale,
+  contrastCurveToSvgPath,
+  getContrastCurve,
   getLabels,
   type Hsva,
   pointToSV,
   stepSVFromKey,
   toSafeCssColor,
-} from "@blueheart0/color-picker-core";
+} from "@blueheartsworkshop/color-picker-core";
 import { computed, ref } from "vue";
 
 const props = withDefaults(
@@ -17,11 +19,15 @@ const props = withDefaults(
     disabled?: boolean;
     locale?: ColorPickerLocale;
     labels?: Partial<ColorPickerLabels>;
+    contrastAgainst?: string;
+    showContrastCurve?: boolean;
   }>(),
   {
     disabled: false,
     locale: "en",
     labels: undefined,
+    contrastAgainst: undefined,
+    showContrastCurve: false,
   },
 );
 
@@ -39,6 +45,15 @@ const valueText = computed(() => l.value.describeColor(props.hsva));
 const areaBg = computed(
   () => `linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(${props.hsva.h} 100% 50%))`,
 );
+
+// Separate computed so the curves are only retraced when the hue changes, not on every S/V drag.
+const hue = computed(() => props.hsva.h);
+const curves = computed(() => {
+  const background = props.contrastAgainst;
+  if (!props.showContrastCurve || !background) return null;
+  const path = (ratio: number) => contrastCurveToSvgPath(getContrastCurve(hue.value, background, ratio));
+  return { aa: path(4.5), aaa: path(7) };
+});
 
 function moveTo(e: PointerEvent) {
   const el = areaRef.value;
@@ -107,6 +122,21 @@ function onKeyDown(e: KeyboardEvent) {
     @lostpointercapture="cancelDrag"
     @keydown="onKeyDown"
   >
+    <svg
+      v-if="curves"
+      aria-hidden="true"
+      class="cp-contrast-curve-svg"
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+      width="100%"
+      height="100%"
+      fill="none"
+      stroke="#fff"
+      pointer-events="none"
+    >
+      <path data-level="AA" :d="curves.aa" vector-effect="non-scaling-stroke" />
+      <path data-level="AAA" :d="curves.aaa" stroke-dasharray="4 3" vector-effect="non-scaling-stroke" />
+    </svg>
     <span
       data-slot="sv-thumb"
       class="cp-sv-thumb"

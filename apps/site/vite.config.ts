@@ -10,10 +10,10 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      "@blueheart0/color-picker-core/styles.css": path.join(root, "packages/core/src/styles.css"),
-      "@blueheart0/color-picker-core": path.join(root, "packages/core/src/index.ts"),
-      "@blueheart0/color-picker-react/styles.css": path.join(root, "packages/core/src/styles.css"),
-      "@blueheart0/color-picker-react": path.join(root, "packages/react/src/index.ts"),
+      "@blueheartsworkshop/color-picker-core/styles.css": path.join(root, "packages/core/src/styles.css"),
+      "@blueheartsworkshop/color-picker-core": path.join(root, "packages/core/src/index.ts"),
+      "@blueheartsworkshop/color-picker-react/styles.css": path.join(root, "packages/core/src/styles.css"),
+      "@blueheartsworkshop/color-picker-react": path.join(root, "packages/react/src/index.ts"),
     },
   },
 });

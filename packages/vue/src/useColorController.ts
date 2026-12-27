@@ -4,7 +4,7 @@ import {
   type ColorSnapshot,
   formatSnapshot,
   isEyeDropperSupported,
-} from "@blueheart0/color-picker-core";
+} from "@blueheartsworkshop/color-picker-core";
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 
 export interface UseColorControllerOptions {

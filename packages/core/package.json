@@ -1,12 +1,12 @@
 {
-  "name": "@blueheart0/color-picker-core",
-  "version": "0.4.3",
+  "name": "@blueheartsworkshop/color-picker-core",
+  "version": "0.5.0",
   "description": "Framework-agnostic color picker logic (HSV/RGB/HEX, controller, EyeDropper)",
   "license": "MIT",
-  "author": "blueheart0 (https://github.com/blueheart0)",
-  "homepage": "https://blueheart0.github.io/color-picker/",
+  "author": "BlueHeartsWorkShop (https://github.com/BlueHeartsWorkShop)",
+  "homepage": "https://blueheartsworkshop.github.io/color-picker/",
   "bugs": {
-    "url": "https://github.com/blueheart0/color-picker/issues"
+    "url": "https://github.com/BlueHeartsWorkShop/color-picker/issues"
   },
   "type": "module",
   "sideEffects": [
@@ -37,11 +37,18 @@
     "hsv",
     "rgb",
     "hex",
-    "eyedropper"
+    "eyedropper",
+    "hsl",
+    "oklch",
+    "wcag",
+    "accessible",
+    "typescript",
+    "zero-dependency",
+    "palette"
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/blueheart0/color-picker.git",
+    "url": "git+https://github.com/BlueHeartsWorkShop/color-picker.git",
     "directory": "packages/core"
   },
   "publishConfig": {

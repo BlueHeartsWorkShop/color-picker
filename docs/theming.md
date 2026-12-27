@@ -5,8 +5,20 @@
 Import the self-contained stylesheet once from any package:
 
 ```ts
-import "@blueheart0/color-picker-react/styles.css"; // or -core / -vue / -svelte
+import "@blueheartsworkshop/color-picker-react/styles.css"; // or -core / -vue / -svelte / -wc
 ```
+
+All rules are wrapped in `@layer color-picker`, making overrides easy in apps using Tailwind CSS v4 or custom cascade layers without specificity fights.
+
+## Dark Mode Activation
+
+Dark tokens activate automatically through any of three selectors:
+
+1. `.dark` class (Tailwind / shadcn/ui convention): `.dark` on an ancestor or on `.cp-root`.
+2. `[data-theme="dark"]` attribute on an ancestor or on `.cp-root`.
+3. `@media (prefers-color-scheme: dark)` when neither `.light` nor `[data-theme="light"]` is set on `:root`.
+
+All built-in accent themes (`neutral`, `ocean`, `emerald`, `amber`, `rose`) adapt cleanly under all three dark mode mechanisms.
 
 ## CSS Custom Properties
 
@@ -29,6 +41,13 @@ import "@blueheart0/color-picker-react/styles.css"; // or -core / -vue / -svelte
 | `--cp-duration-fast`   | `120ms`                                    | —                      |
 | `--cp-duration-normal` | `180ms`                                    | —                      |
 | `--cp-ease-out`        | `cubic-bezier(0.16, 1, 0.3, 1)`            | —                      |
+| `--cp-anchor-name`     | — (set dynamically)                        | —                      |
+| `--cp-position-area`   | `block-end span-inline-end`                | —                      |
+| `--cp-side-offset`     | `6px`                                      | —                      |
+
+## CSS Anchor Positioning
+
+In browsers supporting `@supports (position-area: block-end)`, `ColorPickerPopover` pairs trigger (`[data-anchor-trigger="true"]`) and panel (`.cp-popover-content[data-anchor-positioned="true"]`) with native CSS Anchor Positioning (`anchor-name`, `position-anchor`, `position-area`, and `position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline`) using logical properties. Unsupported browsers automatically fall back to JS-computed `top`/`left` positioning with `ResizeObserver`.
 
 ## Motion & Reduced Motion
 
@@ -45,8 +64,10 @@ import "@blueheart0/color-picker-react/styles.css"; // or -core / -vue / -svelte
 
 ## RTL & BiDi Behavior
 
-Passing `locale="ar"` automatically applies `dir="rtl"` on the component root (override with `dir="ltr"` or `dir="rtl"`). Under `[dir="rtl"]`, hue and alpha slider track gradients inherit `--cp-gradient-dir: to left` to match native RTL `<input type="range">` controls, while color codes (`#HEX`, `rgb(...)`, `hsl(...)`, `oklch(...)`), numeric channels, contrast ratios, and 2D SV/wheel coordinates remain BiDi-isolated in LTR.
+Passing `locale="ar"` automatically applies `dir="rtl"` on the component root (override with `dir="ltr"` or `dir="rtl"`). Under `[dir="rtl"]`, hue and alpha slider track gradients inherit `--cp-gradient-dir: to left` to match native RTL `<input type="range">` controls, while color codes (`#HEX`, `rgb(...)`, `hsl(...)`, `oklch(...)`, `color(display-p3 ...)`), numeric channels, contrast ratios, and 2D SV/wheel coordinates remain BiDi-isolated in LTR.
 
 ## Public `[data-slot]` Selectors
 
-`color-picker`, `chrome-color-picker`, `wheel-color-picker`, `compact-color-picker`, `circle-color-picker`, `swatches-color-picker`, `slider-color-picker`, `popover-trigger`, `popover-content`, `color-input`, `color-input-trigger`, `color-input-field`, `color-input-copy`, `color-input-clear`, `area`, `sv-thumb`, `color-wheel`, `wheel-ring`, `wheel-thumb`, `hue-slider`, `alpha-slider`, `hex-row`, `eyedropper`, `swatch`, `hex-input`, `format-bar`, `format-toggle`, `channels`, `channel-r`, `channel-g`, `channel-b`, `channel-h`, `channel-s`, `channel-l`, `channel-a`, `channel-oklch-l`, `channel-oklch-c`, `channel-oklch-h`, `recent`, `recent-swatch`, `swatch-grid`, `swatch-item`, `shade-swatch`, `strip-swatch`, `contrast-badge`.
+`color-picker`, `color-picker-root`, `chrome-color-picker`, `wheel-color-picker`, `compact-color-picker`, `circle-color-picker`, `swatches-color-picker`, `slider-color-picker`, `gradient-color-picker`, `gradient-preview`, `gradient-bar`, `gradient-stop`, `gradient-controls`, `gradient-angle`, `gradient-remove`, `gradient-type-*`, `popover-trigger`, `popover-content`, `color-input`, `color-input-trigger`, `color-input-field`, `color-input-copy`, `color-input-clear`, `area`, `sv-thumb`, `color-wheel`, `wheel-ring`, `wheel-thumb`, `hue-slider`, `alpha-slider`, `channel-slider`, `hex-row`, `eyedropper`, `swatch`, `compare-swatch`, `compare-before`, `compare-after`, `hex-input`, `format-bar`, `format-toggle`, `channels`, `channel-r`, `channel-g`, `channel-b`, `channel-h`, `channel-s`, `channel-l`, `channel-a`, `channel-oklch-l`, `channel-oklch-c`, `channel-oklch-h`, `recent`, `recent-swatch`, `swatch-grid`, `swatch-item`, `shade-swatch`, `strip-swatch`, `contrast-badge`, `contrast-level`.
+
+For Shadow DOM styling hooks in `@blueheartsworkshop/color-picker-wc`, use `::part(...)` selectors listed in [`packages/wc/README.md`](../packages/wc/README.md).

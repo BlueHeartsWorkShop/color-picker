@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { toSafeCssColor } from "@blueheart0/color-picker-core";
+import { toSafeCssColor } from "@blueheartsworkshop/color-picker-core";
 
 withDefaults(
   defineProps<{

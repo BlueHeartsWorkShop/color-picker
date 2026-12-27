@@ -1,9 +1,9 @@
-# Publishes the four @blueheart0/color-picker-* packages to npm.
+# Publishes the five @blueheartsworkshop/color-picker-* packages to npm.
 #
 # Never runs on its own: only when someone starts it by hand (Actions → Release → Run workflow) on main.
 # "publish" is off by default, which is a dry run: every check runs and `pnpm publish --dry-run` shows
 # what would be uploaded, but nothing is published, tagged or released.
-# With "publish" on, after the checks it publishes all four packages, then pushes the tag v<version> and
+# With "publish" on, after the checks it publishes all five packages, then pushes the tag v<version> and
 # creates a GitHub release from the CHANGELOG.md section. Steps: docs/releasing.md.
 name: Release
 
@@ -58,7 +58,7 @@ jobs:
       - run: pnpm build
       - run: pnpm typecheck
       - run: pnpm test
-      - run: node --input-type=module -e "await import('./packages/core/dist/index.js'); await import('./packages/react/dist/index.js'); await import('./packages/vue/dist/index.js')"
+      - run: node --input-type=module -e "await import('./packages/core/dist/index.js'); await import('./packages/react/dist/index.js'); await import('./packages/vue/dist/index.js'); await import('./packages/wc/dist/index.js')"
       - run: pnpm check:packages
 
       - name: ${{ inputs.publish && 'Publish to npm' || 'Publish to npm (dry run)' }}
@@ -79,7 +79,7 @@ jobs:
             # Fails here, before anything is uploaded, if the token is wrong or expired.
             echo "npm user for NPM_TOKEN: $(npm whoami)"
           fi
-          for package in core react vue svelte; do
+          for package in core react vue svelte wc; do
             package_dir="packages/$package"
             name=$(node -p "require('./$package_dir/package.json').name")
             version=$(node -p "require('./$package_dir/package.json').version")

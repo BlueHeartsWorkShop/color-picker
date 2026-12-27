@@ -18,8 +18,8 @@ import {
   type SwatchGroup,
   snapshotFrom,
   toSafeCssColor,
-} from "@blueheart0/color-picker-core";
-import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+} from "@blueheartsworkshop/color-picker-core";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import ChromeColorPicker from "./ChromeColorPicker.vue";
 import CircleColorPicker from "./CircleColorPicker.vue";
 import ColorPicker from "./ColorPicker.vue";
@@ -52,6 +52,13 @@ const props = withDefaults(
     groups?: readonly SwatchGroup[];
     side?: PopoverSide;
     align?: PopoverAlign;
+    id?: string;
+    readOnly?: boolean;
+    required?: boolean;
+    invalid?: boolean;
+    ariaDescribedby?: string;
+    sideOffset?: number;
+    collisionPadding?: number;
   }>(),
   {
     modelValue: undefined,
@@ -75,6 +82,13 @@ const props = withDefaults(
     groups: undefined,
     side: "bottom",
     align: "start",
+    id: undefined,
+    readOnly: false,
+    required: false,
+    invalid: false,
+    ariaDescribedby: undefined,
+    sideOffset: undefined,
+    collisionPadding: undefined,
   },
 );
 
@@ -83,6 +97,8 @@ const emit = defineEmits<{
   "update:recentColors": [colors: string[]];
   change: [value: string];
   changeEnd: [value: string, snapshot: ColorSnapshot];
+  blur: [event: FocusEvent];
+  focus: [event: FocusEvent];
 }>();
 
 const dialogId = useDialogId("cp-input-popover");
@@ -90,7 +106,8 @@ const l = computed(() => getLabels(props.locale, props.labels));
 const resolvedDir = computed(() => props.dir ?? (getLocaleDirection(props.locale) === "rtl" ? "rtl" : undefined));
 const resolvedPlaceholder = computed(() => props.placeholder ?? l.value.emptyColor);
 
-const innerValue = ref(props.defaultValue);
+const initialValue = props.defaultValue;
+const innerValue = ref(initialValue);
 const currentValue = computed(() => props.modelValue ?? innerValue.value);
 const textDraft = ref(currentValue.value);
 let textFocused = false;
@@ -121,6 +138,7 @@ const coords = ref<{ top: number; left: number; side: PopoverSide }>({
 const rootRef = ref<HTMLDivElement>();
 const swatchBtnRef = ref<HTMLButtonElement>();
 const panelRef = ref<HTMLDivElement>();
+const textInputRef = ref<HTMLInputElement>();
 
 const pickerValue = computed(() => {
   if (currentValue.value && parseColor(currentValue.value)) return currentValue.value;
@@ -132,17 +150,20 @@ watch(currentValue, (next) => {
 });
 
 function emitValue(next: string) {
+  if (props.readOnly) return;
   if (props.modelValue === undefined) innerValue.value = next;
   emit("update:modelValue", next);
   emit("change", next);
 }
 
 function handlePickerChange(value: string) {
+  if (props.readOnly) return;
   emitValue(value);
   if (!textFocused) textDraft.value = value;
 }
 
 function handlePickerChangeEnd(value: string, snapshot: ColorSnapshot) {
+  if (props.readOnly) return;
   emit("changeEnd", value, snapshot);
 }
 
@@ -150,11 +171,13 @@ function handleRecentColors(next: string[]) {
   emit("update:recentColors", next);
 }
 
-function onTextFocus() {
+function onTextFocus(e: FocusEvent) {
   textFocused = true;
+  emit("focus", e);
 }
 
 function onTextInput(e: Event) {
+  if (props.readOnly) return;
   const raw = (e.target as HTMLInputElement).value;
   textDraft.value = raw;
   const trimmed = raw.trim();
@@ -169,12 +192,14 @@ function onTextInput(e: Event) {
   }
 }
 
-function onTextBlur() {
+function onTextBlur(e: FocusEvent) {
   textFocused = false;
   textDraft.value = currentValue.value;
+  emit("blur", e);
 }
 
 function onTextEnter() {
+  if (props.readOnly) return;
   textFocused = false;
   const trimmed = textDraft.value.trim();
   if (trimmed === "" && props.allowEmpty) {
@@ -194,7 +219,7 @@ function onTextEnter() {
 }
 
 function clearColor() {
-  if (props.disabled) return;
+  if (props.disabled || props.readOnly) return;
   textDraft.value = "";
   emitValue("");
 }
@@ -214,7 +239,7 @@ async function copyColor() {
 }
 
 function setOpen(next: boolean, restoreFocus = false) {
-  if (props.disabled && next) return;
+  if ((props.disabled || props.readOnly) && next) return;
   isOpen.value = next;
   if (!next && restoreFocus) swatchBtnRef.value?.focus();
 }
@@ -229,7 +254,13 @@ function updatePosition() {
     triggerEl.getBoundingClientRect(),
     { width: panelEl.offsetWidth || 256, height: panelEl.offsetHeight || 280 },
     { width: window.innerWidth, height: window.innerHeight },
-    { side: props.side, align: props.align, dir: effectiveDir },
+    {
+      side: props.side,
+      align: props.align,
+      dir: effectiveDir,
+      sideOffset: props.sideOffset,
+      collisionPadding: props.collisionPadding,
+    },
   );
 }
 
@@ -254,7 +285,21 @@ function onKeyDown(e: KeyboardEvent) {
   }
 }
 
+let resetTimer: ReturnType<typeof setTimeout> | undefined;
+let formEl: HTMLFormElement | null = null;
+function onFormReset(e: Event) {
+  if (resetTimer) clearTimeout(resetTimer);
+  // Deferred: the native reset runs after this event and would otherwise overwrite the text field.
+  resetTimer = setTimeout(() => {
+    if (e.defaultPrevented) return;
+    if (props.modelValue === undefined) innerValue.value = initialValue;
+    textDraft.value = currentValue.value;
+    if (textInputRef.value) textInputRef.value.value = currentValue.value;
+  }, 0);
+}
+
 let listenersAttached = false;
+let resizeObserver: ResizeObserver | undefined;
 function attachListeners() {
   if (listenersAttached) return;
   listenersAttached = true;
@@ -262,6 +307,11 @@ function attachListeners() {
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("resize", updatePosition);
   window.addEventListener("scroll", updatePosition, true);
+  if (typeof ResizeObserver !== "undefined") {
+    resizeObserver = new ResizeObserver(() => updatePosition());
+    if (swatchBtnRef.value) resizeObserver.observe(swatchBtnRef.value);
+    if (panelRef.value) resizeObserver.observe(panelRef.value);
+  }
 }
 
 function detachListeners() {
@@ -271,6 +321,8 @@ function detachListeners() {
   window.removeEventListener("keydown", onKeyDown);
   window.removeEventListener("resize", updatePosition);
   window.removeEventListener("scroll", updatePosition, true);
+  resizeObserver?.disconnect();
+  resizeObserver = undefined;
 }
 
 function hidePanelPopover(el: HTMLDivElement | undefined) {
@@ -332,11 +384,25 @@ watch(isOpen, async (open, _prev, onCleanup) => {
   });
 });
 
-watch([() => props.side, () => props.align, resolvedDir], () => {
+watch([() => props.side, () => props.align, () => props.sideOffset, () => props.collisionPadding, resolvedDir], () => {
   if (isOpen.value) updatePosition();
 });
 
+watch(
+  () => props.readOnly,
+  (readOnly) => {
+    if (readOnly) setOpen(false);
+  },
+);
+
+onMounted(() => {
+  formEl = rootRef.value?.closest("form") ?? null;
+  formEl?.addEventListener("reset", onFormReset);
+});
+
 onBeforeUnmount(() => {
+  formEl?.removeEventListener("reset", onFormReset);
+  if (resetTimer) clearTimeout(resetTimer);
   if (copiedTimer) clearTimeout(copiedTimer);
   cancelClose();
   detachListeners();
@@ -350,6 +416,8 @@ onBeforeUnmount(() => {
     data-slot="color-input"
     :data-theme="theme"
     :data-disabled="disabled ? 'true' : undefined"
+    :data-invalid="invalid ? 'true' : undefined"
+    :data-readonly="readOnly ? 'true' : undefined"
     :dir="resolvedDir"
     class="cp-color-input-root"
     @focusout="onFocusOut"
@@ -365,6 +433,7 @@ onBeforeUnmount(() => {
         :aria-expanded="isOpen"
         :aria-controls="isOpen ? dialogId : undefined"
         :aria-label="l.openPicker"
+        :aria-disabled="readOnly || undefined"
         :disabled="disabled"
         class="cp-input-swatch-btn"
         @click="setOpen(!isOpen)"
@@ -374,12 +443,18 @@ onBeforeUnmount(() => {
       </button>
 
       <input
+        :id="id"
+        ref="textInputRef"
         type="text"
         data-slot="color-input-field"
         class="cp-input-field"
         :value="textDraft"
         :placeholder="resolvedPlaceholder"
         :disabled="disabled"
+        :readonly="readOnly"
+        :required="required"
+        :aria-invalid="invalid || undefined"
+        :aria-describedby="ariaDescribedby"
         :aria-label="l.formatValue(outputFormat)"
         spellcheck="false"
         @focus="onTextFocus"
@@ -437,7 +512,7 @@ onBeforeUnmount(() => {
         class="cp-input-icon-btn"
         :aria-label="l.clearColor"
         :title="l.clearColor"
-        :disabled="disabled"
+        :disabled="disabled || readOnly"
         @click="clearColor"
       >
         <svg

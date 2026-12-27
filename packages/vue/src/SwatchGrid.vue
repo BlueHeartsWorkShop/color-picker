@@ -6,7 +6,7 @@ import {
   getLabels,
   isSameColor,
   toSafeCssColor,
-} from "@blueheart0/color-picker-core";
+} from "@blueheartsworkshop/color-picker-core";
 import { computed } from "vue";
 
 const props = withDefaults(

@@ -2,7 +2,16 @@ import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect, vi } from "vitest";
 import { isEyeDropperSupported, pickWithEyeDropper, pushRecentColor } from "../extras";
 import { type ColorPickerLabels, describeColor, getLabels, getLocaleDirection } from "../i18n";
-import { CIRCLE_PALETTE, COMPACT_PALETTE, computePopoverPosition, getSliderSwatches, SWATCH_GROUPS } from "../palettes";
+import {
+  CIRCLE_PALETTE,
+  COMPACT_PALETTE,
+  computePopoverPosition,
+  getPopoverAnchorPositionArea,
+  getPopoverAnchorStyles,
+  getSliderSwatches,
+  SWATCH_GROUPS,
+  supportsCssAnchorPositioning,
+} from "../palettes";
 
 const feature = await loadFeature("./i18n-and-layout.feature");
 
@@ -24,7 +33,7 @@ describeFeature(feature, ({ Scenario }) => {
         ja = getLabels("ja");
         zh = getLabels("zh");
         ar = getLabels("ar");
-        fallback = getLabels("fr" as never);
+        fallback = getLabels("xx" as never);
         custom = getLabels("ko", { hueSlider: "커스텀 색상", describeColor: () => "사용자 색상" });
       },
     );
@@ -111,7 +120,7 @@ describeFeature(feature, ({ Scenario }) => {
         () => {
           descriptions = {
             blackEn: describeColor({ h: 0, s: 0, v: 0.05, a: 1 }),
-            blackFallback: describeColor({ h: 0, s: 0, v: 0.05, a: 1 }, "fr" as never),
+            blackFallback: describeColor({ h: 0, s: 0, v: 0.05, a: 1 }, "xx" as never),
             blackKoAlpha: describeColor({ h: 0, s: 0, v: 0, a: 0.5 }, "ko"),
             blackJaAlpha: describeColor({ h: 0, s: 0, v: 0, a: 0.5 }, "ja"),
             blackZhAlpha: describeColor({ h: 0, s: 0, v: 0, a: 0.5 }, "zh"),
@@ -255,7 +264,7 @@ describeFeature(feature, ({ Scenario }) => {
   );
 
   Scenario("Computing popover placement with side flipping, alignment, and viewport clamping", ({ When, Then }) => {
-    let placements: Record<string, { top: number; left: number; side: "bottom" | "top" }> = {};
+    let placements: Record<string, { top: number; left: number; side: "bottom" | "top" | "left" | "right" }> = {};
 
     When("computing popover positions across bottom, top, center, end, and cramped viewports", () => {
       const panel = { width: 256, height: 280 };
@@ -384,5 +393,99 @@ describeFeature(feature, ({ Scenario }) => {
         aborted: null,
       });
     });
+  });
+
+  Scenario("Computing CSS Anchor Positioning support, logical position-area, and inline styles", ({ When, Then }) => {
+    let supportWhenMissing = true;
+    let supportWhenFull = false;
+    let supportWhenPartial = true;
+    let areas: Record<string, string> = {};
+    let defaultStyles!: ReturnType<typeof getPopoverAnchorStyles>;
+    let customStyles!: ReturnType<typeof getPopoverAnchorStyles>;
+
+    When("checking CSS Anchor Positioning support and generating position areas and anchor styles", () => {
+      const originalCss = (globalThis as { CSS?: typeof CSS }).CSS;
+      try {
+        delete (globalThis as { CSS?: typeof CSS }).CSS;
+        supportWhenMissing = supportsCssAnchorPositioning();
+
+        (globalThis as { CSS?: { supports: (q: string) => boolean } }).CSS = {
+          supports: (q: string) => q === "anchor-name: --cp",
+        };
+        supportWhenPartial = supportsCssAnchorPositioning();
+
+        (globalThis as { CSS?: { supports: (q: string) => boolean } }).CSS = {
+          supports: (q: string) => q === "anchor-name: --cp" || q === "position-area: block-end",
+        };
+        supportWhenFull = supportsCssAnchorPositioning();
+      } finally {
+        if (originalCss === undefined) delete (globalThis as { CSS?: typeof CSS }).CSS;
+        else (globalThis as { CSS?: typeof CSS }).CSS = originalCss;
+      }
+
+      areas = {
+        default: getPopoverAnchorPositionArea(),
+        bottomStart: getPopoverAnchorPositionArea("bottom", "start"),
+        bottomCenter: getPopoverAnchorPositionArea("bottom", "center"),
+        bottomEnd: getPopoverAnchorPositionArea("bottom", "end"),
+        topStart: getPopoverAnchorPositionArea("top", "start"),
+        topCenter: getPopoverAnchorPositionArea("top", "center"),
+        topEnd: getPopoverAnchorPositionArea("top", "end"),
+        leftStart: getPopoverAnchorPositionArea("left", "start"),
+        leftCenter: getPopoverAnchorPositionArea("left", "center"),
+        leftEnd: getPopoverAnchorPositionArea("left", "end"),
+        rightStart: getPopoverAnchorPositionArea("right", "start"),
+        rightCenter: getPopoverAnchorPositionArea("right", "center"),
+        rightEnd: getPopoverAnchorPositionArea("right", "end"),
+      };
+      defaultStyles = getPopoverAnchorStyles("cp-trigger-1");
+      customStyles = getPopoverAnchorStyles("--cp-trigger-2", { side: "top", align: "end", sideOffset: 10 });
+    });
+
+    Then(
+      "helpers detect CSS.supports accurately, return logical-only position-area values, and emit anchor custom properties",
+      () => {
+        expect(supportWhenMissing).toBe(false);
+        expect(supportWhenPartial).toBe(false);
+        expect(supportWhenFull).toBe(true);
+
+        expect(areas).toEqual({
+          default: "block-end span-inline-end",
+          bottomStart: "block-end span-inline-end",
+          bottomCenter: "block-end center",
+          bottomEnd: "block-end span-inline-start",
+          topStart: "block-start span-inline-end",
+          topCenter: "block-start center",
+          topEnd: "block-start span-inline-start",
+          leftStart: "inline-start span-block-end",
+          leftCenter: "inline-start center",
+          leftEnd: "inline-start span-block-start",
+          rightStart: "inline-end span-block-end",
+          rightCenter: "inline-end center",
+          rightEnd: "inline-end span-block-start",
+        });
+
+        for (const area of Object.values(areas)) {
+          expect(area).not.toMatch(/\b(top|bottom|left|right)\b/);
+        }
+
+        expect(defaultStyles).toEqual({
+          triggerStyle: { "--cp-anchor-name": "--cp-trigger-1" },
+          contentStyle: {
+            "--cp-anchor-name": "--cp-trigger-1",
+            "--cp-position-area": "block-end span-inline-end",
+            "--cp-side-offset": "6px",
+          },
+        });
+        expect(customStyles).toEqual({
+          triggerStyle: { "--cp-anchor-name": "--cp-trigger-2" },
+          contentStyle: {
+            "--cp-anchor-name": "--cp-trigger-2",
+            "--cp-position-area": "block-start span-inline-start",
+            "--cp-side-offset": "10px",
+          },
+        });
+      },
+    );
   });
 });

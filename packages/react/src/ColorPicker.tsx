@@ -11,7 +11,7 @@ import {
   pickWithEyeDropper,
   stepChannelFromKey,
   toSafeCssColor,
-} from "@blueheart0/color-picker-core";
+} from "@blueheartsworkshop/color-picker-core";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "./cn";
 import { AlphaSlider, ColorArea, ColorSwatch, ContrastBadge, HueSlider, PipetteIcon } from "./primitives";
@@ -34,6 +34,11 @@ export interface ColorPickerProps {
   dir?: ColorPickerDirection;
   labels?: Partial<ColorPickerLabels>;
   contrastAgainst?: string;
+  /** Draws AA/AAA boundaries on the color area. Requires `contrastAgainst`. */
+  showContrastCurve?: boolean;
+  contrastAlgorithm?: "wcag" | "apca";
+  /** Previous color shown beside the current one; activating it restores this value. */
+  compareColor?: string;
   name?: string;
   recentColors?: string[];
   onRecentColorsChange?: (colors: string[]) => void;
@@ -55,6 +60,9 @@ export function ColorPicker({
   dir,
   labels,
   contrastAgainst,
+  showContrastCurve = false,
+  contrastAlgorithm = "wcag",
+  compareColor,
   name,
   recentColors = [],
   onRecentColorsChange,
@@ -105,6 +113,8 @@ export function ColorPicker({
           emit();
         }}
         onCommit={commit}
+        contrastAgainst={contrastAgainst}
+        showContrastCurve={showContrastCurve}
       />
 
       <HueSlider
@@ -151,7 +161,27 @@ export function ColorPicker({
             <PipetteIcon />
           </button>
         )}
-        <ColorSwatch color={snap.rgbString} />
+        {compareColor ? (
+          <button
+            type="button"
+            data-slot="compare-swatch"
+            className="cp-compare-swatch"
+            aria-label={`Restore previous color ${compareColor}`}
+            title={compareColor}
+            disabled={disabled}
+            style={{ display: "flex", flexShrink: 0, width: "2rem", height: "2rem", padding: 0, overflow: "hidden" }}
+            onClick={(e) => {
+              // The "after" half only previews the current color. Keyboard clicks target the button itself.
+              if ((e.target as HTMLElement).dataset.slot === "compare-after") return;
+              if (controller.setColor(compareColor)) commit();
+            }}
+          >
+            <span data-slot="compare-before" style={{ flex: 1, backgroundColor: toSafeCssColor(compareColor) }} />
+            <span data-slot="compare-after" style={{ flex: 1, backgroundColor: toSafeCssColor(snap.rgbString) }} />
+          </button>
+        ) : (
+          <ColorSwatch color={snap.rgbString} />
+        )}
         <input
           data-slot="hex-input"
           aria-label={t.hexValue}
@@ -248,7 +278,24 @@ export function ColorPicker({
       </div>
 
       {contrastAgainst && (
-        <ContrastBadge foreground={snap.hex} background={contrastAgainst} locale={locale} labels={labels} />
+        <ContrastBadge
+          foreground={snap.hex}
+          background={contrastAgainst}
+          locale={locale}
+          labels={labels}
+          algorithm={contrastAlgorithm}
+          onAutoFix={
+            disabled
+              ? undefined
+              : (fixed) => {
+                  // `fixed` is derived from the opaque hex, so keep the current alpha.
+                  const alpha = controller.snapshot.hsva.a;
+                  if (!controller.setColor(fixed)) return;
+                  controller.setAlpha(alpha);
+                  commit();
+                }
+          }
+        />
       )}
 
       {recentColors.length > 0 && (

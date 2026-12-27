@@ -1,15 +1,21 @@
+import { getContrastRatio } from "@blueheartsworkshop/color-picker-core";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import axe from "axe-core";
+import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ChromeColorPicker,
   CircleColorPicker,
+  ColorArea,
   ColorInput,
   ColorPicker,
+  ColorPickerChannelSlider,
   ColorPickerPopover,
+  ColorPickerRoot,
   ColorSwatch,
   CompactColorPicker,
   ContrastBadge,
+  GradientColorPicker,
   SliderColorPicker,
   SwatchesColorPicker,
   WheelColorPicker,
@@ -156,6 +162,81 @@ describe("ColorPicker (React)", () => {
   });
 });
 
+describe("GradientColorPicker (React)", () => {
+  it("toggles the gradient type and changes the angle", async () => {
+    const onChange = vi.fn();
+    const onChangeEnd = vi.fn();
+    const { container } = render(<GradientColorPicker onChange={onChange} onChangeEnd={onChangeEnd} />);
+
+    fireEvent.change(screen.getByLabelText("Gradient angle"), { target: { value: "45" } });
+    expect(onChange.mock.lastCall?.[0]).toBe("linear-gradient(45deg, #3B82F6 0%, #EC4899 100%)");
+
+    fireEvent.click(screen.getByRole("button", { name: "Radial" }));
+    expect(onChangeEnd.mock.lastCall?.[0]).toMatch(/^radial-gradient\(/);
+    expect(screen.queryByLabelText("Gradient angle")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Conic" }));
+    expect(onChangeEnd.mock.lastCall?.[0]).toMatch(/^conic-gradient\(from 45deg/);
+    expect((await axe.run(container)).violations).toEqual([]);
+  });
+
+  it("adds, moves, recolors and removes stops", () => {
+    const onChange = vi.fn();
+    const { container } = render(<GradientColorPicker onChange={onChange} />);
+    const bar = container.querySelector<HTMLElement>(".cp-gradient-bar") as HTMLElement;
+    const stops = () => container.querySelectorAll<HTMLButtonElement>(".cp-gradient-stop");
+    const activeStop = () => container.querySelector('.cp-gradient-stop[data-active="true"]') as HTMLButtonElement;
+    const remove = screen.getByRole("button", { name: "Remove color stop" }) as HTMLButtonElement;
+    vi.spyOn(bar, "getBoundingClientRect").mockReturnValue({ left: 0, width: 200 } as DOMRect);
+    expect(remove.disabled).toBe(true);
+
+    fireEvent.click(bar, { clientX: 50 });
+    expect(stops()).toHaveLength(3);
+    expect(activeStop().style.left).toBe("25%");
+
+    fireEvent.keyDown(activeStop(), { key: "ArrowRight" });
+    expect(activeStop().style.left).toBe("26%");
+
+    const hex = screen.getByLabelText("Hex color value");
+    fireEvent.focus(hex);
+    fireEvent.change(hex, { target: { value: "#00FF00" } });
+    expect(onChange.mock.lastCall?.[0]).toContain("#00FF00 26%");
+
+    fireEvent.click(remove);
+    expect(stops()).toHaveLength(2);
+
+    fireEvent.click(bar, { clientX: 100 });
+    fireEvent.keyDown(activeStop(), { key: "Delete" });
+    expect(stops()).toHaveLength(2);
+    expect(document.activeElement).toBe(activeStop());
+  });
+});
+
+describe("ColorPickerRoot (React)", () => {
+  it("renders unstyled and reports changes from ColorPickerChannelSlider", () => {
+    const onChange = vi.fn();
+    const onChangeEnd = vi.fn();
+    const { container } = render(
+      <ColorPickerRoot unstyled className="mine" defaultValue="#FF0000" onChange={onChange} onChangeEnd={onChangeEnd}>
+        <ColorPickerChannelSlider channel="hue" />
+        <ColorPickerChannelSlider channel="green" />
+      </ColorPickerRoot>,
+    );
+    const root = container.querySelector('[data-slot="color-picker-root"]');
+    expect(root?.className).toBe("mine");
+    expect(root?.hasAttribute("data-unstyled")).toBe(true);
+
+    const hue = screen.getByRole("slider", { name: "Hue" });
+    expect(hue.className).toBe("");
+    fireEvent.change(hue, { target: { value: "120" } });
+    expect(onChange.mock.lastCall?.[0]).toBe("#00FF00");
+    expect(screen.getByRole("slider", { name: "Green" })).toHaveProperty("value", "255");
+
+    fireEvent.pointerUp(hue);
+    expect(onChangeEnd.mock.lastCall?.[0]).toBe("#00FF00");
+  });
+});
+
 describe("ColorPicker accessibility (React)", () => {
   it("exposes aria-valuetext on HueSlider and AlphaSlider", () => {
     render(<ColorPicker defaultValue="#336699" enableAlpha />);
@@ -198,6 +279,168 @@ describe("ColorPicker accessibility (React)", () => {
 
     render(<SliderColorPicker defaultValue="#8B5CF6" locale="ko" />);
     expect(screen.getByRole("group", { name: "색상 팔레트" }).className).toBe("cp-slider-strip");
+  });
+});
+
+describe("ColorPicker contrast tools & compare (React)", () => {
+  it("draws AA and AAA contrast curves only when enabled", () => {
+    const props = { hsva: { h: 0, s: 1, v: 1, a: 1 }, hex: "#FF0000", onChange: vi.fn() };
+    const { container, rerender } = render(<ColorArea {...props} contrastAgainst="#FFFFFF" />);
+    expect(container.querySelector(".cp-contrast-curve-svg")).toBeNull();
+
+    rerender(<ColorArea {...props} contrastAgainst="#FFFFFF" showContrastCurve />);
+    const svg = container.querySelector(".cp-contrast-curve-svg");
+    expect(svg?.getAttribute("aria-hidden")).toBe("true");
+    expect(svg?.getAttribute("viewBox")).toBe("0 0 100 100");
+    const aa = container.querySelector(".cp-contrast-curve-aa")?.getAttribute("d");
+    const aaa = container.querySelector(".cp-contrast-curve-aaa")?.getAttribute("d");
+    expect(aa).toMatch(/^M /);
+    expect(aaa).toMatch(/^M /);
+    expect(aa).not.toBe(aaa);
+  });
+
+  it("shows APCA Lc and level in ContrastBadge", () => {
+    const { container } = render(<ContrastBadge foreground="#111827" background="#FFFFFF" algorithm="apca" />);
+    expect(container.querySelector(".cp-contrast-ratio")?.textContent).toMatch(/^Lc \d+$/);
+    expect(container.querySelector(".cp-contrast-pill")?.textContent).toBe("Preferred");
+  });
+
+  it.each(["wcag", "apca"] as const)("offers an accessible auto-fix for a failing %s pair", (algorithm) => {
+    const onAutoFix = vi.fn();
+    const { rerender } = render(
+      <ContrastBadge foreground="#AAAAAA" background="#FFFFFF" algorithm={algorithm} onAutoFix={onAutoFix} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^Fix contrast/ }));
+    expect(onAutoFix).toHaveBeenCalledTimes(1);
+    expect(getContrastRatio(onAutoFix.mock.calls[0]?.[0], "#FFFFFF")).toBeGreaterThanOrEqual(4.5);
+
+    rerender(<ContrastBadge foreground="#111827" background="#FFFFFF" algorithm={algorithm} onAutoFix={onAutoFix} />);
+    expect(screen.queryByRole("button", { name: /^Fix contrast/ })).toBeNull();
+  });
+
+  it("restores compareColor from the before half only", async () => {
+    const onChangeEnd = vi.fn();
+    const { container } = render(
+      <ColorPicker defaultValue="#336699" compareColor="#FF0000" onChangeEnd={onChangeEnd} />,
+    );
+    const input = screen.getByLabelText("Hex color value") as HTMLInputElement;
+
+    fireEvent.click(container.querySelector('[data-slot="compare-after"]') as HTMLElement);
+    expect(input.value).toBe("#336699");
+    expect(onChangeEnd).not.toHaveBeenCalled();
+
+    fireEvent.click(container.querySelector('[data-slot="compare-before"]') as HTMLElement);
+    expect(input.value).toBe("#FF0000");
+    expect(onChangeEnd.mock.lastCall?.[0]).toBe("#FF0000");
+    expect((await axe.run(container)).violations).toEqual([]);
+  });
+});
+
+function mockAnchorSupport(supported: boolean) {
+  const cssDescriptor = Object.getOwnPropertyDescriptor(globalThis, "CSS");
+  const originalCSS = globalThis.CSS;
+  Object.defineProperty(globalThis, "CSS", {
+    configurable: true,
+    writable: true,
+    value: {
+      ...(typeof originalCSS === "object" && originalCSS !== null ? originalCSS : {}),
+      supports: vi.fn((query: string) =>
+        supported ? query.includes("anchor-name") || query.includes("position-area") : false,
+      ),
+    },
+  });
+  return () => {
+    if (cssDescriptor) Object.defineProperty(globalThis, "CSS", cssDescriptor);
+    else Reflect.deleteProperty(globalThis, "CSS");
+  };
+}
+
+describe("ColorInput form integration & positioning (React)", () => {
+  it("blocks edits, popover, and clear action when readOnly", () => {
+    const onChange = vi.fn();
+    const onChangeEnd = vi.fn();
+    const { container } = render(
+      <ColorInput defaultValue="#10B981" readOnly clearable onChange={onChange} onChangeEnd={onChangeEnd} />,
+    );
+    const input = screen.getByLabelText("HEX color value") as HTMLInputElement;
+    const trigger = screen.getByRole("button", { name: /Open color picker/i }) as HTMLButtonElement;
+
+    expect(input.readOnly).toBe(true);
+    expect(container.querySelector('[data-slot="color-input"]')?.hasAttribute("data-readonly")).toBe(true);
+    expect(screen.queryByRole("button", { name: "Clear color" })).toBeNull();
+    expect(trigger.disabled).toBe(true);
+    fireEvent.click(trigger);
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: "#FF0000" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.blur(input);
+    expect(input.value).toBe("#10B981");
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onChangeEnd).not.toHaveBeenCalled();
+  });
+
+  it("applies id, required, invalid, describedby, ref, and focus handlers to the text input", () => {
+    const ref = createRef<HTMLInputElement>();
+    const onFocus = vi.fn();
+    const onBlur = vi.fn();
+    const { container } = render(
+      <ColorInput ref={ref} id="brand" required invalid aria-describedby="hint" onFocus={onFocus} onBlur={onBlur} />,
+    );
+    const input = screen.getByLabelText("HEX color value") as HTMLInputElement;
+
+    expect(ref.current).toBe(input);
+    expect(input.id).toBe("brand");
+    expect(input.required).toBe(true);
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(input.getAttribute("aria-describedby")).toBe("hint");
+    expect(container.querySelector('[data-slot="color-input"]')?.hasAttribute("data-invalid")).toBe(true);
+
+    fireEvent.focus(input);
+    fireEvent.blur(input);
+    expect(onFocus).toHaveBeenCalledTimes(1);
+    expect(onBlur).toHaveBeenCalledTimes(1);
+  });
+
+  it("restores the initial value on form reset", async () => {
+    const { container } = render(
+      <form>
+        <ColorInput defaultValue="#10B981" name="accent" />
+        <ColorInput allowEmpty name="optional" />
+      </form>,
+    );
+    const [accent, optional] = screen.getAllByLabelText("HEX color value") as HTMLInputElement[];
+    fireEvent.change(accent as HTMLInputElement, { target: { value: "#FF0000" } });
+    fireEvent.change(optional as HTMLInputElement, { target: { value: "#00FF00" } });
+
+    act(() => container.querySelector("form")?.reset());
+
+    await waitFor(() => expect(accent?.value).toBe("#10B981"));
+    expect(optional?.value).toBe("");
+    expect(container.querySelector<HTMLInputElement>('input[name="accent"]')?.value).toBe("#10B981");
+    expect(container.querySelector<HTMLInputElement>('input[name="optional"]')?.value).toBe("");
+  });
+
+  it("positions popovers with side='right', sideOffset, and collisionPadding", () => {
+    const restoreCSS = mockAnchorSupport(false);
+    try {
+      const { unmount } = render(<ColorPickerPopover side="right" sideOffset={20} />);
+      fireEvent.click(screen.getByRole("button", { name: /Open color picker/i }));
+      const popover = screen.getByRole("dialog");
+      expect(popover.getAttribute("data-anchor-positioned")).toBeNull();
+      expect(popover.getAttribute("data-side")).toBe("right");
+      expect(popover.style.left).toBe("20px");
+      unmount();
+
+      render(<ColorInput side="right" sideOffset={0} collisionPadding={24} />);
+      fireEvent.click(screen.getByRole("button", { name: /Open color picker/i }));
+      const dialog = screen.getByRole("dialog");
+      expect(dialog.getAttribute("data-side")).toBe("right");
+      expect(dialog.style.left).toBe("24px");
+    } finally {
+      restoreCSS();
+    }
   });
 });
 
@@ -310,5 +553,29 @@ describe("ColorPicker variants & popover (React)", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(trigger);
+  });
+
+  it("ColorPickerPopover uses native CSS Anchor Positioning when supported", () => {
+    const restoreCSS = mockAnchorSupport(true);
+    try {
+      render(<ColorPickerPopover side="top" align="end" sideOffset={12} />);
+      const trigger = screen.getByRole("button", { name: /Open color picker/i });
+      fireEvent.click(trigger);
+      const dialog = screen.getByRole("dialog");
+
+      expect(trigger.getAttribute("data-anchor-trigger")).toBe("true");
+      expect(dialog.getAttribute("data-anchor-positioned")).toBe("true");
+      expect(dialog.getAttribute("data-side")).toBe("top");
+
+      const anchorName = dialog.style.getPropertyValue("--cp-anchor-name");
+      expect(anchorName).toMatch(/^--cp-anchor-[a-zA-Z0-9_-]+$/);
+      expect(trigger.style.getPropertyValue("--cp-anchor-name")).toBe(anchorName);
+      expect(dialog.style.getPropertyValue("--cp-position-area")).toBe("block-start span-inline-start");
+      expect(dialog.style.getPropertyValue("--cp-side-offset")).toBe("12px");
+      expect(dialog.style.top).toBe("");
+      expect(dialog.style.left).toBe("");
+    } finally {
+      restoreCSS();
+    }
   });
 });

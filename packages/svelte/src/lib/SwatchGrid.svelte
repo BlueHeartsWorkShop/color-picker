@@ -6,7 +6,7 @@ import {
   getLabels,
   isSameColor,
   toSafeCssColor,
-} from "@blueheart0/color-picker-core";
+} from "@blueheartsworkshop/color-picker-core";
 import { createEventDispatcher } from "svelte";
 
 export let colors: readonly string[];

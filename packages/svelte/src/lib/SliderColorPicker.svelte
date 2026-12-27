@@ -14,7 +14,7 @@ import {
   getSliderSwatches,
   isSameColor,
   toSafeCssColor,
-} from "@blueheart0/color-picker-core";
+} from "@blueheartsworkshop/color-picker-core";
 import { createEventDispatcher, onDestroy } from "svelte";
 import HueSlider from "./HueSlider.svelte";
 

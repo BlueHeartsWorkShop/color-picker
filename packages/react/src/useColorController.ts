@@ -5,7 +5,7 @@ import {
   formatSnapshot,
   isEyeDropperSupported,
   pushRecentColor,
-} from "@blueheart0/color-picker-core";
+} from "@blueheartsworkshop/color-picker-core";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 export function useColorController({

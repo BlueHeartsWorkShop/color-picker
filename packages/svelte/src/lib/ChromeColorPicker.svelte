@@ -12,7 +12,7 @@ import {
   getLocaleDirection,
   isEyeDropperSupported,
   pickWithEyeDropper,
-} from "@blueheart0/color-picker-core";
+} from "@blueheartsworkshop/color-picker-core";
 import { createEventDispatcher, onDestroy, onMount } from "svelte";
 import AlphaSlider from "./AlphaSlider.svelte";
 import ColorArea from "./ColorArea.svelte";

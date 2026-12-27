@@ -14,7 +14,7 @@ const notesFile = notesIndex >= 0 ? args[notesIndex + 1] : undefined;
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const errors = [];
 
-const names = ["core", "react", "vue", "svelte"];
+const names = ["core", "react", "vue", "svelte", "wc"];
 const pkgs = names.map((n) => JSON.parse(read(`packages/${n}/package.json`)));
 const version = pkgs[0].version;
 if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(version)) errors.push(`version "${version}" is not semver`);

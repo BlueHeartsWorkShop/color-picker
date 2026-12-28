@@ -9,8 +9,8 @@
 
 A [shadcn/ui](https://ui.shadcn.com)-style color picker built on a single framework-agnostic core, with thin wrappers for **React**, **Vue 3**, **Svelte**, and **Web Components**.
 
-| Package                                                        | Description                                                                                                                                                                                              |
-| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Package                                                                                                                   | Description                                                                                                                                                                                              |
+| ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`@blueheartsworkshop/color-picker-core`](https://github.com/BlueHeartsWorkShop/color-picker/tree/main/packages/core)     | CSS Color 4 (148 named colors, `hwb`, `lab`, `lch`, `oklab`, `oklch`, `color(display-p3 ...)`), `ColorController`, `GradientController`, WCAG/APCA contrast, CVD, harmony, 50–950 scale, 9 locales & RTL |
 | [`@blueheartsworkshop/color-picker-react`](https://github.com/BlueHeartsWorkShop/color-picker/tree/main/packages/react)   | 20 shadcn/ui-style components for React (peer: React 18 / 19)                                                                                                                                            |
 | [`@blueheartsworkshop/color-picker-vue`](https://github.com/BlueHeartsWorkShop/color-picker/tree/main/packages/vue)       | 20 shadcn/ui-style components for Vue 3 (peer: Vue ^3.4)                                                                                                                                                 |
@@ -115,7 +115,6 @@ pnpm check:packages     # publint --strict + attw --profile esm-only
 pnpm storybook          # React Storybook on :6006 (vue: storybook-vue, svelte: storybook-svelte)
 pnpm dev                # Interactive docs & playground site
 ```
-
 
 ## Engineering Note
 

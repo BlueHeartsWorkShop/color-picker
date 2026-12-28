@@ -1,7 +1,9 @@
+**English** | [한국어](https://github.com/BlueHeartsWorkShop/color-picker/blob/main/packages/vue/README.ko.md)
+
 # @blueheartsworkshop/color-picker-vue
 
 [![npm](https://img.shields.io/npm/v/@blueheartsworkshop/color-picker-vue?label=npm)](https://www.npmjs.com/package/@blueheartsworkshop/color-picker-vue)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/BlueHeartsWorkShop/color-picker/blob/main/LICENSE)
 
 shadcn/ui-style Vue 3 color picker (peer: Vue ^3.4). Supports CSS Color 4 (`hwb`, `lab`, `lch`, `oklab`, `oklch`, 148 named colors, `color(display-p3 ...)`), `output-format` (`"hex" | "rgb" | "hsl" | "oklch" | "p3"`), WCAG 2.1 & APCA contrast (curves + auto-fix), `compare-color` before/after swatch, Linear/Radial/Conic gradients, headless `ColorPickerRoot` (`unstyled` mode), 9 built-in locales (`en`/`ko`/`ja`/`zh`/`ar` auto-RTL/`es`/`fr`/`de`/`pt`), `dir` and `labels` overrides, and `changeEnd` events. Ships a self-contained `@layer color-picker` `styles.css` that automatically bridges shadcn/ui CSS variables (`--popover`, `--background`, `--border`, `--input`, `--ring`, `--radius`) — no Tailwind `@source` setup required.
 

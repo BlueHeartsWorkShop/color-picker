@@ -1,7 +1,7 @@
 {
   "name": "@blueheartsworkshop/color-picker-wc",
   "version": "0.5.1",
-  "description": "Framework-agnostic form-associated Web Components color picker with CSS Color 4, OKLCH, Display P3, APCA and WCAG contrast, and CSS gradients.",
+  "description": "Framework-agnostic Web Components color picker & gradient editor — Shadow DOM, form-associated custom elements, OKLCH, Display P3, and APCA/WCAG contrast",
   "license": "MIT",
   "author": "BlueHeartsWorkShop (https://github.com/BlueHeartsWorkShop)",
   "homepage": "https://blueheartsworkshop.github.io/color-picker/",
@@ -24,7 +24,8 @@
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "README.ko.md"
   ],
   "scripts": {
     "build": "node scripts/generate-styles.mjs && tsup src/index.ts --format esm --dts --clean --target es2020 --external @blueheartsworkshop/color-picker-core && cp ../core/src/styles.css dist/styles.css",

@@ -1,7 +1,7 @@
 {
   "name": "@blueheartsworkshop/color-picker-core",
   "version": "0.5.1",
-  "description": "Framework-agnostic CSS Color 4 color picker core with OKLCH, Display P3, APCA and WCAG contrast, gradients, color harmony, color blindness simulation, EyeDropper, and 9-locale i18n with RTL.",
+  "description": "Framework-agnostic color picker engine — CSS Color 4, OKLCH, Display P3, APCA/WCAG contrast, CSS gradients, EyeDropper, and 9-locale i18n",
   "license": "MIT",
   "author": "BlueHeartsWorkShop (https://github.com/BlueHeartsWorkShop)",
   "homepage": "https://blueheartsworkshop.github.io/color-picker/",
@@ -22,7 +22,8 @@
     "./styles.css": "./dist/styles.css"
   },
   "files": [
-    "dist"
+    "dist",
+    "README.ko.md"
   ],
   "scripts": {
     "build": "tsup src/index.ts --format esm --dts --clean && cp src/styles.css dist/styles.css",

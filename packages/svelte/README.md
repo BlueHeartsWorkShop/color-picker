@@ -1,7 +1,9 @@
+**English** | [한국어](https://github.com/BlueHeartsWorkShop/color-picker/blob/main/packages/svelte/README.ko.md)
+
 # @blueheartsworkshop/color-picker-svelte
 
 [![npm](https://img.shields.io/npm/v/@blueheartsworkshop/color-picker-svelte?label=npm)](https://www.npmjs.com/package/@blueheartsworkshop/color-picker-svelte)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/BlueHeartsWorkShop/color-picker/blob/main/LICENSE)
 
 shadcn/ui-style Svelte color picker (peer: Svelte 4 / 5). Supports CSS Color 4 (`hwb`, `lab`, `lch`, `oklab`, `oklch`, 148 named colors, `color(display-p3 ...)`), `outputFormat` (`"hex" | "rgb" | "hsl" | "oklch" | "p3"`), WCAG 2.1 & APCA contrast (curves + auto-fix), `compareColor` before/after swatch, Linear/Radial/Conic gradients, headless `ColorPickerRoot` (`unstyled` mode), 9 built-in locales (`en`/`ko`/`ja`/`zh`/`ar` auto-RTL/`es`/`fr`/`de`/`pt`), `dir` and `labels` overrides, and `onChangeEnd`/`changeEnd` commit callbacks. Ships a self-contained `@layer color-picker` `styles.css` that automatically bridges shadcn/ui CSS variables (`--popover`, `--background`, `--border`, `--input`, `--ring`, `--radius`) — no Tailwind `@source` setup required.
 

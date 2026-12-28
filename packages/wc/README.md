@@ -1,7 +1,9 @@
+**English** | [한국어](https://github.com/BlueHeartsWorkShop/color-picker/blob/main/packages/wc/README.ko.md)
+
 # @blueheartsworkshop/color-picker-wc
 
 [![npm](https://img.shields.io/npm/v/@blueheartsworkshop/color-picker-wc?label=npm)](https://www.npmjs.com/package/@blueheartsworkshop/color-picker-wc)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/BlueHeartsWorkShop/color-picker/blob/main/LICENSE)
 
 Framework-agnostic Web Components powered by `@blueheartsworkshop/color-picker-core`. Ships Form-Associated Custom Elements with Shadow DOM `::part(...)` styling hooks, `adoptedStyleSheets` (falling back to `<style>` when unavailable), and SSR-safe imports (`registerColorPickerElements`).
 

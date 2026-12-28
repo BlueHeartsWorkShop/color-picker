@@ -1,7 +1,9 @@
+**English** | [한국어](https://github.com/BlueHeartsWorkShop/color-picker/blob/main/packages/core/README.ko.md)
+
 # @blueheartsworkshop/color-picker-core
 
 [![npm](https://img.shields.io/npm/v/@blueheartsworkshop/color-picker-core?label=npm)](https://www.npmjs.com/package/@blueheartsworkshop/color-picker-core)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/BlueHeartsWorkShop/color-picker/blob/main/LICENSE)
 
 Framework-agnostic color picker logic with zero dependencies:
 

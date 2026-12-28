@@ -3,7 +3,7 @@
 [![npm](https://img.shields.io/npm/v/@blueheartsworkshop/color-picker-core?label=npm)](https://www.npmjs.com/package/@blueheartsworkshop/color-picker-core)
 [![npm downloads](https://img.shields.io/npm/dm/@blueheartsworkshop/color-picker-core?label=downloads)](https://www.npmjs.com/package/@blueheartsworkshop/color-picker-core)
 [![CI](https://github.com/BlueHeartsWorkShop/color-picker/actions/workflows/ci.yml/badge.svg)](https://github.com/BlueHeartsWorkShop/color-picker/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/BlueHeartsWorkShop/color-picker/blob/main/LICENSE)
 
 [English](https://github.com/BlueHeartsWorkShop/color-picker/blob/main/README.md) · [문서 & 플레이그라운드](https://blueheartsworkshop.github.io/color-picker/?lang=ko) · Storybook: [React](https://blueheartsworkshop.github.io/color-picker/storybook/react/) · [Vue](https://blueheartsworkshop.github.io/color-picker/storybook/vue/) · [Svelte](https://blueheartsworkshop.github.io/color-picker/storybook/svelte/)
 

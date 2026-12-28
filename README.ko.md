@@ -4,17 +4,17 @@
 [![CI](https://github.com/BlueHeartsWorkShop/color-picker/actions/workflows/ci.yml/badge.svg)](https://github.com/BlueHeartsWorkShop/color-picker/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 
-[English](./README.md) · [문서 & 플레이그라운드](https://blueheartsworkshop.github.io/color-picker/?lang=ko) · Storybook: [React](https://blueheartsworkshop.github.io/color-picker/storybook/react/) · [Vue](https://blueheartsworkshop.github.io/color-picker/storybook/vue/) · [Svelte](https://blueheartsworkshop.github.io/color-picker/storybook/svelte/)
+[English](https://github.com/BlueHeartsWorkShop/color-picker/blob/main/README.md) · [문서 & 플레이그라운드](https://blueheartsworkshop.github.io/color-picker/?lang=ko) · Storybook: [React](https://blueheartsworkshop.github.io/color-picker/storybook/react/) · [Vue](https://blueheartsworkshop.github.io/color-picker/storybook/vue/) · [Svelte](https://blueheartsworkshop.github.io/color-picker/storybook/svelte/)
 
 프레임워크 무관한 단일 코어 위에 **React**, **Vue 3**, **Svelte**, **Web Components** 얇은 래퍼를 올린 [shadcn/ui](https://ui.shadcn.com) 스타일 컬러 피커입니다.
 
 | 패키지                                                         | 설명                                                                                                                                                                                                 |
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`@blueheartsworkshop/color-picker-core`](./packages/core)     | CSS Color 4(148개 named colors, `hwb`, `lab`, `lch`, `oklab`, `oklch`, `color(display-p3 ...)`), `ColorController`, `GradientController`, WCAG/APCA 대비, CVD, 하모니, 50–950 스케일, 9개 로케일·RTL |
-| [`@blueheartsworkshop/color-picker-react`](./packages/react)   | React용 shadcn/ui 스타일 20종 컴포넌트 (peer: React 18 / 19)                                                                                                                                         |
-| [`@blueheartsworkshop/color-picker-vue`](./packages/vue)       | Vue 3용 shadcn/ui 스타일 20종 컴포넌트 (peer: Vue ^3.4)                                                                                                                                              |
-| [`@blueheartsworkshop/color-picker-svelte`](./packages/svelte) | Svelte용 shadcn/ui 스타일 20종 컴포넌트 (peer: Svelte 4 / 5)                                                                                                                                         |
-| [`@blueheartsworkshop/color-picker-wc`](./packages/wc)         | Shadow DOM·`::part(...)` 훅을 갖춘 Form-Associated Web Components 3종 (`<cp-color-picker>`, `<cp-color-input>`, `<cp-gradient-picker>`)                                                              |
+| [`@blueheartsworkshop/color-picker-core`](https://github.com/BlueHeartsWorkShop/color-picker/tree/main/packages/core)     | CSS Color 4(148개 named colors, `hwb`, `lab`, `lch`, `oklab`, `oklch`, `color(display-p3 ...)`), `ColorController`, `GradientController`, WCAG/APCA 대비, CVD, 하모니, 50–950 스케일, 9개 로케일·RTL |
+| [`@blueheartsworkshop/color-picker-react`](https://github.com/BlueHeartsWorkShop/color-picker/tree/main/packages/react)   | React용 shadcn/ui 스타일 20종 컴포넌트 (peer: React 18 / 19)                                                                                                                                         |
+| [`@blueheartsworkshop/color-picker-vue`](https://github.com/BlueHeartsWorkShop/color-picker/tree/main/packages/vue)       | Vue 3용 shadcn/ui 스타일 20종 컴포넌트 (peer: Vue ^3.4)                                                                                                                                              |
+| [`@blueheartsworkshop/color-picker-svelte`](https://github.com/BlueHeartsWorkShop/color-picker/tree/main/packages/svelte) | Svelte용 shadcn/ui 스타일 20종 컴포넌트 (peer: Svelte 4 / 5)                                                                                                                                         |
+| [`@blueheartsworkshop/color-picker-wc`](https://github.com/BlueHeartsWorkShop/color-picker/tree/main/packages/wc)         | Shadow DOM·`::part(...)` 훅을 갖춘 Form-Associated Web Components 3종 (`<cp-color-picker>`, `<cp-color-input>`, `<cp-gradient-picker>`)                                                              |
 
 ## 컴포넌트
 
@@ -83,10 +83,10 @@ import { ColorPicker } from "@blueheartsworkshop/color-picker-vue";
 
 ## 문서
 
-- [API 레퍼런스](./docs/api.ko.md) ([English](./docs/api.md))
-- [테마 및 다크 모드](./docs/theming.ko.md) ([English](./docs/theming.md))
-- [릴리스 가이드](./docs/releasing.ko.md) ([English](./docs/releasing.md))
-- [변경 이력](./CHANGELOG.ko.md) ([English](./CHANGELOG.md))
+- [API 레퍼런스](https://github.com/BlueHeartsWorkShop/color-picker/blob/main/docs/api.ko.md) ([English](https://github.com/BlueHeartsWorkShop/color-picker/blob/main/docs/api.md))
+- [테마 및 다크 모드](https://github.com/BlueHeartsWorkShop/color-picker/blob/main/docs/theming.ko.md) ([English](https://github.com/BlueHeartsWorkShop/color-picker/blob/main/docs/theming.md))
+- [릴리스 가이드](https://github.com/BlueHeartsWorkShop/color-picker/blob/main/docs/releasing.ko.md) ([English](https://github.com/BlueHeartsWorkShop/color-picker/blob/main/docs/releasing.md))
+- [변경 이력](https://github.com/BlueHeartsWorkShop/color-picker/blob/main/CHANGELOG.ko.md) ([English](https://github.com/BlueHeartsWorkShop/color-picker/blob/main/CHANGELOG.md))
 
 ## 개발
 
@@ -106,6 +106,13 @@ pnpm storybook          # React Storybook (:6006, Vue: storybook-vue, Svelte: st
 pnpm dev                # 인터랙티브 문서 & 플레이그라운드
 ```
 
+
+## 엔지니어링 노트
+
+설계 배경과 핵심 아키텍처 트레이드오프는 기술 블로그에서 자세히 다룹니다:
+
+- [같은 밝기라는데 노랑은 눈부시고 파랑은 어두운 이유 — OKLCH 컬러 피커 만들기](https://blueheartsworkshop.github.io/notes/color-picker-oklch.html)
+
 ## 라이선스
 
-[MIT](./LICENSE)
+[MIT](https://github.com/BlueHeartsWorkShop/color-picker/blob/main/LICENSE)

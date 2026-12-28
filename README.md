@@ -5,17 +5,17 @@
 [![CI](https://github.com/BlueHeartsWorkShop/color-picker/actions/workflows/ci.yml/badge.svg)](https://github.com/BlueHeartsWorkShop/color-picker/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 
-[한국어](./README.ko.md) · [Docs & Playground](https://blueheartsworkshop.github.io/color-picker/) · Storybook: [React](https://blueheartsworkshop.github.io/color-picker/storybook/react/) · [Vue](https://blueheartsworkshop.github.io/color-picker/storybook/vue/) · [Svelte](https://blueheartsworkshop.github.io/color-picker/storybook/svelte/)
+[한국어](https://github.com/BlueHeartsWorkShop/color-picker/blob/main/README.ko.md) · [Docs & Playground](https://blueheartsworkshop.github.io/color-picker/) · Storybook: [React](https://blueheartsworkshop.github.io/color-picker/storybook/react/) · [Vue](https://blueheartsworkshop.github.io/color-picker/storybook/vue/) · [Svelte](https://blueheartsworkshop.github.io/color-picker/storybook/svelte/)
 
 A [shadcn/ui](https://ui.shadcn.com)-style color picker built on a single framework-agnostic core, with thin wrappers for **React**, **Vue 3**, **Svelte**, and **Web Components**.
 
 | Package                                                        | Description                                                                                                                                                                                              |
 | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`@blueheartsworkshop/color-picker-core`](./packages/core)     | CSS Color 4 (148 named colors, `hwb`, `lab`, `lch`, `oklab`, `oklch`, `color(display-p3 ...)`), `ColorController`, `GradientController`, WCAG/APCA contrast, CVD, harmony, 50–950 scale, 9 locales & RTL |
-| [`@blueheartsworkshop/color-picker-react`](./packages/react)   | 20 shadcn/ui-style components for React (peer: React 18 / 19)                                                                                                                                            |
-| [`@blueheartsworkshop/color-picker-vue`](./packages/vue)       | 20 shadcn/ui-style components for Vue 3 (peer: Vue ^3.4)                                                                                                                                                 |
-| [`@blueheartsworkshop/color-picker-svelte`](./packages/svelte) | 20 shadcn/ui-style components for Svelte (peer: Svelte 4 / 5)                                                                                                                                            |
-| [`@blueheartsworkshop/color-picker-wc`](./packages/wc)         | 3 Form-Associated Web Components (`<cp-color-picker>`, `<cp-color-input>`, `<cp-gradient-picker>`) with Shadow DOM & `::part(...)` hooks                                                                 |
+| [`@blueheartsworkshop/color-picker-core`](https://github.com/BlueHeartsWorkShop/color-picker/tree/main/packages/core)     | CSS Color 4 (148 named colors, `hwb`, `lab`, `lch`, `oklab`, `oklch`, `color(display-p3 ...)`), `ColorController`, `GradientController`, WCAG/APCA contrast, CVD, harmony, 50–950 scale, 9 locales & RTL |
+| [`@blueheartsworkshop/color-picker-react`](https://github.com/BlueHeartsWorkShop/color-picker/tree/main/packages/react)   | 20 shadcn/ui-style components for React (peer: React 18 / 19)                                                                                                                                            |
+| [`@blueheartsworkshop/color-picker-vue`](https://github.com/BlueHeartsWorkShop/color-picker/tree/main/packages/vue)       | 20 shadcn/ui-style components for Vue 3 (peer: Vue ^3.4)                                                                                                                                                 |
+| [`@blueheartsworkshop/color-picker-svelte`](https://github.com/BlueHeartsWorkShop/color-picker/tree/main/packages/svelte) | 20 shadcn/ui-style components for Svelte (peer: Svelte 4 / 5)                                                                                                                                            |
+| [`@blueheartsworkshop/color-picker-wc`](https://github.com/BlueHeartsWorkShop/color-picker/tree/main/packages/wc)         | 3 Form-Associated Web Components (`<cp-color-picker>`, `<cp-color-input>`, `<cp-gradient-picker>`) with Shadow DOM & `::part(...)` hooks                                                                 |
 
 ## Why color-picker?
 
@@ -93,10 +93,10 @@ import { ColorPicker } from "@blueheartsworkshop/color-picker-vue";
 
 ## Documentation
 
-- [API reference](./docs/api.md) ([한국어](./docs/api.ko.md))
-- [Theming & dark mode](./docs/theming.md) ([한국어](./docs/theming.ko.md))
-- [Releasing](./docs/releasing.md) ([한국어](./docs/releasing.ko.md))
-- [Changelog](./CHANGELOG.md) ([한국어](./CHANGELOG.ko.md))
+- [API reference](https://github.com/BlueHeartsWorkShop/color-picker/blob/main/docs/api.md) ([한국어](https://github.com/BlueHeartsWorkShop/color-picker/blob/main/docs/api.ko.md))
+- [Theming & dark mode](https://github.com/BlueHeartsWorkShop/color-picker/blob/main/docs/theming.md) ([한국어](https://github.com/BlueHeartsWorkShop/color-picker/blob/main/docs/theming.ko.md))
+- [Releasing](https://github.com/BlueHeartsWorkShop/color-picker/blob/main/docs/releasing.md) ([한국어](https://github.com/BlueHeartsWorkShop/color-picker/blob/main/docs/releasing.ko.md))
+- [Changelog](https://github.com/BlueHeartsWorkShop/color-picker/blob/main/CHANGELOG.md) ([한국어](https://github.com/BlueHeartsWorkShop/color-picker/blob/main/CHANGELOG.ko.md))
 
 ## Development
 
@@ -116,6 +116,13 @@ pnpm storybook          # React Storybook on :6006 (vue: storybook-vue, svelte: 
 pnpm dev                # Interactive docs & playground site
 ```
 
+
+## Engineering Note
+
+Read the full architecture deep dive and design trade-offs on the engineering blog:
+
+- [Why Yellow Looks Bright and Blue Looks Dark at the Same Lightness — Building an OKLCH Color Picker](https://blueheartsworkshop.github.io/notes/color-picker-oklch.html)
+
 ## License
 
-[MIT](./LICENSE)
+[MIT](https://github.com/BlueHeartsWorkShop/color-picker/blob/main/LICENSE)

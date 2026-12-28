@@ -10,6 +10,8 @@ import {
   type GradientSnapshot,
   type GradientType,
   getLocaleDirection,
+  parseColor,
+  rgbaToHex,
 } from "@blueheartsworkshop/color-picker-core";
 import { createEventDispatcher, onDestroy } from "svelte";
 import ColorPicker from "./ColorPicker.svelte";
@@ -50,6 +52,10 @@ onDestroy(
 );
 
 $: resolvedDir = dir ?? (getLocaleDirection(locale) === "rtl" ? "rtl" : undefined);
+$: activePickerColor = (() => {
+  const parsed = parseColor(snap.activeStop.color);
+  return parsed ? rgbaToHex(parsed, true) : snap.activeStop.color;
+})();
 $: barCss = formatGradient({ type: "linear", angle: 90, stops: snap.value.stops });
 $: syncValue(value);
 
@@ -125,6 +131,11 @@ function endDrag() {
 
 function onStopKeyDown(id: string, position: number, e: KeyboardEvent) {
   if (disabled) return;
+  if (e.key === "Delete" || e.key === "Backspace") {
+    e.preventDefault();
+    if (controller.removeStop(id)) pushAndCommit();
+    return;
+  }
   const step = e.shiftKey ? 10 : 1;
   let next: number;
   if (e.key === "ArrowLeft" || e.key === "ArrowDown") next = position - step;
@@ -158,7 +169,15 @@ function removeActiveStop() {
 // The stop id is bound per picker instance, so a late blur cannot recolor a newly selected stop.
 function onStopColor(id: string, color: string) {
   if (disabled) return;
-  controller.setStopColor(id, color);
+  let nextColor = color;
+  if (!enableAlpha) {
+    const next = parseColor(color);
+    const prev = parseColor(controller.snapshot.value.stops.find((s) => s.id === id)?.color ?? "");
+    if (next && prev && prev.a < 1) {
+      nextColor = rgbaToHex({ ...next, a: prev.a }, true);
+    }
+  }
+  controller.setStopColor(id, nextColor);
   push();
 }
 </script>
@@ -210,11 +229,12 @@ function onStopColor(id: string, color: string) {
     {/each}
   </div>
 
-  <div class="cp-gradient-controls">
+  <div data-slot="gradient-controls" class="cp-gradient-controls">
     <div role="group" aria-label="Gradient type" class="cp-gradient-type-group">
       {#each types as type (type)}
         <button
           type="button"
+          data-slot={`gradient-type-${type}`}
           data-type={type}
           data-active={snap.value.type === type ? "true" : undefined}
           aria-pressed={snap.value.type === type}
@@ -229,6 +249,7 @@ function onStopColor(id: string, color: string) {
     {#if snap.value.type !== "radial"}
       <input
         type="number"
+        data-slot="gradient-angle"
         aria-label="Gradient angle"
         min="0"
         max="360"
@@ -241,6 +262,7 @@ function onStopColor(id: string, color: string) {
     {/if}
     <button
       type="button"
+      data-slot="gradient-remove"
       aria-label="Remove stop"
       disabled={disabled || snap.value.stops.length <= 2}
       class="cp-gradient-remove-btn"
@@ -252,7 +274,7 @@ function onStopColor(id: string, color: string) {
 
   {#each [{ key: `${snap.activeStopId}:${revision}`, id: snap.activeStopId }] as item (item.key)}
     <ColorPicker
-      value={snap.activeStop.color}
+      value={activePickerColor}
       bind:recentColors
       {enableAlpha}
       {disabled}

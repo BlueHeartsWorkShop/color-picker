@@ -11,6 +11,8 @@ import {
   type GradientType,
   getLabels,
   getLocaleDirection,
+  parseColor,
+  rgbaToHex,
   toSafeCssColor,
 } from "@blueheartsworkshop/color-picker-core";
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
@@ -189,9 +191,22 @@ function onAngle(e: Event) {
   update();
 }
 
+const activePickerColor = computed(() => {
+  const parsed = parseColor(snap.value.activeStop.color);
+  return parsed ? rgbaToHex(parsed, true) : snap.value.activeStop.color;
+});
+
 function onStopColor(color: string) {
   if (props.disabled) return;
-  controller.setStopColor(snap.value.activeStopId, color);
+  let nextColor = color;
+  if (!props.enableAlpha) {
+    const next = parseColor(color);
+    const prev = parseColor(snap.value.activeStop.color);
+    if (next && prev && prev.a < 1) {
+      nextColor = rgbaToHex({ ...next, a: prev.a }, true);
+    }
+  }
+  controller.setStopColor(snap.value.activeStopId, nextColor);
   push();
 }
 </script>
@@ -276,7 +291,7 @@ function onStopColor(color: string) {
 
     <ColorPicker
       :key="`${revision}:${snap.activeStopId}`"
-      :model-value="snap.activeStop.color"
+      :model-value="activePickerColor"
       :enable-alpha="enableAlpha"
       :disabled="disabled"
       :theme="theme"

@@ -1,6 +1,6 @@
 {
   "name": "@blueheartsworkshop/color-picker-svelte",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "shadcn-styled Svelte 4/5 color picker — OKLCH, Display P3, APCA/WCAG contrast, CSS gradients, EyeDropper, compound API, and 9-locale i18n",
   "license": "MIT",
   "author": "BlueHeartsWorkShop (https://github.com/BlueHeartsWorkShop)",

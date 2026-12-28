@@ -17,7 +17,7 @@ import {
   supportsCssAnchorPositioning,
   toSafeCssColor,
 } from "@blueheartsworkshop/color-picker-core";
-import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import ChromeColorPicker from "./ChromeColorPicker.vue";
 import CircleColorPicker from "./CircleColorPicker.vue";
 import ColorPicker from "./ColorPicker.vue";
@@ -88,7 +88,10 @@ const emit = defineEmits<{
 
 const dialogId = useDialogId("cp-popover");
 const anchorName = `--cp-anchor-${(dialogId.value ?? "cp-popover").replace(/[^a-zA-Z0-9_-]/g, "")}`;
-const useAnchorPositioning = ref(supportsCssAnchorPositioning());
+const useAnchorPositioning = ref(false);
+onMounted(() => {
+  useAnchorPositioning.value = supportsCssAnchorPositioning();
+});
 const anchorStyles = computed(() =>
   useAnchorPositioning.value
     ? getPopoverAnchorStyles(anchorName, {
@@ -195,6 +198,7 @@ let listenersAttached = false;
 let positionListenersAttached = false;
 let resizeObserver: ResizeObserver | undefined;
 function attachListeners() {
+  if (typeof window === "undefined") return;
   if (!listenersAttached) {
     listenersAttached = true;
     window.addEventListener("pointerdown", onPointerDown, true);
@@ -219,6 +223,7 @@ function attachListeners() {
 }
 
 function detachListeners() {
+  if (typeof window === "undefined") return;
   if (listenersAttached) {
     listenersAttached = false;
     window.removeEventListener("pointerdown", onPointerDown, true);
@@ -274,7 +279,9 @@ watch(
       closeCleanup = () => panelEl.removeEventListener("animationend", onAnimationEnd);
       return;
     }
-    useAnchorPositioning.value = supportsCssAnchorPositioning();
+    if (typeof window !== "undefined") {
+      useAnchorPositioning.value = supportsCssAnchorPositioning();
+    }
     cancelClose();
     rendered.value = true;
     await nextTick();

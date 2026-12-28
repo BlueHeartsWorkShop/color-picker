@@ -76,7 +76,8 @@ const SLIDER_STOPS: readonly { s: number; v: number }[] = [
 
 /** Returns 6 tint/shade chips derived from the given hue (0-360). */
 export function getSliderSwatches(hue: number): { hex: string; s: number; v: number }[] {
-  const h = ((hue % 360) + 360) % 360;
+  const safeHue = Number.isFinite(hue) ? hue : 0;
+  const h = ((safeHue % 360) + 360) % 360;
   return SLIDER_STOPS.map(({ s, v }) => ({
     s,
     v,

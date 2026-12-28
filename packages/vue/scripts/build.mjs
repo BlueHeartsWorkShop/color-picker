@@ -98,6 +98,7 @@ export interface ColorPickerProps {
   theme?: ColorPickerTheme;
   recentColors?: string[];
   locale?: ColorPickerLocale;
+  dir?: ColorPickerDirection;
   labels?: Partial<ColorPickerLabels>;
   contrastAgainst?: string;
   name?: string;
@@ -143,6 +144,7 @@ export interface ContrastBadgeProps {
   foreground: string;
   background: string;
   locale?: ColorPickerLocale;
+  dir?: ColorPickerDirection;
   labels?: Partial<ColorPickerLabels>;
   algorithm?: "wcag" | "apca";
   autoFix?: boolean;
@@ -183,6 +185,7 @@ export interface ChromeColorPickerProps {
   disabled?: boolean;
   theme?: ColorPickerTheme;
   locale?: ColorPickerLocale;
+  dir?: ColorPickerDirection;
   labels?: Partial<ColorPickerLabels>;
   contrastAgainst?: string;
 }
@@ -196,6 +199,7 @@ export interface WheelColorPickerProps {
   disabled?: boolean;
   theme?: ColorPickerTheme;
   locale?: ColorPickerLocale;
+  dir?: ColorPickerDirection;
   labels?: Partial<ColorPickerLabels>;
   contrastAgainst?: string;
 }
@@ -208,6 +212,7 @@ export interface CompactColorPickerProps {
   disabled?: boolean;
   theme?: ColorPickerTheme;
   locale?: ColorPickerLocale;
+  dir?: ColorPickerDirection;
   labels?: Partial<ColorPickerLabels>;
 }
 
@@ -220,6 +225,7 @@ export interface CircleColorPickerProps {
   disabled?: boolean;
   theme?: ColorPickerTheme;
   locale?: ColorPickerLocale;
+  dir?: ColorPickerDirection;
   labels?: Partial<ColorPickerLabels>;
 }
 
@@ -231,6 +237,7 @@ export interface SwatchesColorPickerProps {
   disabled?: boolean;
   theme?: ColorPickerTheme;
   locale?: ColorPickerLocale;
+  dir?: ColorPickerDirection;
   labels?: Partial<ColorPickerLabels>;
 }
 
@@ -241,6 +248,7 @@ export interface SliderColorPickerProps {
   disabled?: boolean;
   theme?: ColorPickerTheme;
   locale?: ColorPickerLocale;
+  dir?: ColorPickerDirection;
   labels?: Partial<ColorPickerLabels>;
 }
 

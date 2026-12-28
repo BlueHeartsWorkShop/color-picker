@@ -993,6 +993,23 @@ describe("color analysis", () => {
     expect(getContrastCurve(240, "#000000").some(({ s }) => s === 1)).toBe(false);
     expect(getContrastCurve(0, "invalid")).toEqual([]);
     expect(getContrastCurve(0, "#FFFFFF", 22)).toEqual([]);
+    expect(getContrastCurve(Number.NaN, "#FFFFFF")).toEqual([]);
+    expect(getContrastCurve(Number.POSITIVE_INFINITY, "#FFFFFF")).toEqual([]);
+    expect(
+      hsvToRgb({ h: Number.NaN, s: Number.POSITIVE_INFINITY, v: Number.NaN, a: Number.POSITIVE_INFINITY }),
+    ).toEqual({
+      r: 0,
+      g: 0,
+      b: 0,
+      a: 0,
+    });
+    expect(hslToHsv({ h: Number.NaN, s: Number.NaN, l: Number.POSITIVE_INFINITY, a: Number.NaN })).toEqual({
+      h: 0,
+      s: 0,
+      v: 0,
+      a: 0,
+    });
+    expect(getSliderSwatches(Number.NaN)).toEqual(getSliderSwatches(0));
   });
 
   it("serializes a contrast curve to an SVG path", () => {

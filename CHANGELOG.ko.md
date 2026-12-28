@@ -7,6 +7,17 @@
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-28
+
+### 수정
+
+- React·Vue·Svelte `ColorPickerPopover`에서 `supportsCssAnchorPositioning()` 평가를 마운트 시점으로 지연해 SSR/하이드레이션 불일치를 방지하고 Vue 리스너 헬퍼에 `window` 가드를 추가.
+- `@blueheartsworkshop/color-picker-wc`의 `VALID_LOCALES`를 코어와 동일한 9개 로케일(`en`, `ko`, `ja`, `zh`, `ar`, `es`, `fr`, `de`, `pt`)로 확장하고, 열린 상태에서 DOM에 재연결된 `<cp-color-input>`의 외부 클릭 리스너를 재등록.
+- `hsvToRgb`, `hslToHsv`, `getContrastCurve`, `getSliderSwatches`에 비유한(`NaN`/`Infinity`) 입력 방어 추가.
+- `@blueheartsworkshop/color-picker-vue` 생성 `.d.ts`의 8개 컴포넌트 Props 인터페이스에 누락된 `dir?: ColorPickerDirection` 선언 추가.
+- Vue·Svelte `GradientColorPicker`에서 `enableAlpha=false`일 때 스톱 알파 채널을 보존하고, Svelte에 `Delete`/`Backspace` 스톱 삭제 및 `data-slot` 훅 패리티 추가.
+- CI ESM 스모크 테스트에 `@blueheartsworkshop/color-picker-wc`를 포함하고, 릴리스 문서(`docs/releasing.md`/`.ko.md`, 5개 패키지)·테마 문서(`docs/theming.md`/`.ko.md`, `data-slot` 목록)·사이트 `<cp-color-input>` 예제의 미지원 `copyable` 속성을 정리.
+
 ## [0.5.1] - 2026-12-27
 
 ### 변경

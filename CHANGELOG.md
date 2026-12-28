@@ -8,6 +8,17 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-28
+
+### Fixed
+
+- Deferred `supportsCssAnchorPositioning()` evaluation to mount across React, Vue, and Svelte `ColorPickerPopover` to prevent SSR/hydration mismatches, and added SSR `window` guards in Vue's listener helpers.
+- Expanded `@blueheartsworkshop/color-picker-wc` `VALID_LOCALES` to all 9 core locales (`en`, `ko`, `ja`, `zh`, `ar`, `es`, `fr`, `de`, `pt`) and re-attached outside `pointerdown` listeners when `<cp-color-input>` reconnects while open.
+- Guarded `hsvToRgb`, `hslToHsv`, `getContrastCurve`, and `getSliderSwatches` against non-finite (`NaN` / `Infinity`) inputs.
+- Added missing `dir?: ColorPickerDirection` prop declarations to 8 component interfaces in `@blueheartsworkshop/color-picker-vue` generated `.d.ts`.
+- Preserved gradient stop alpha when `enableAlpha` is `false` in Vue and Svelte `GradientColorPicker`, and added `Delete`/`Backspace` stop deletion plus matching `data-slot` hooks in Svelte.
+- Updated CI ESM smoke test to import `@blueheartsworkshop/color-picker-wc`, synced 5-package release docs (`docs/releasing.md` / `.ko.md`), harmonized `data-slot` docs (`docs/theming.md` / `.ko.md`), and removed unsupported `copyable` from `<cp-color-input>` site snippets.
+
 ## [0.5.1] - 2026-12-27
 
 ### Changed

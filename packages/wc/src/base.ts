@@ -1,6 +1,6 @@
 import { type ColorFormat, type ColorPickerLocale, getLocaleDirection } from "@blueheartsworkshop/color-picker-core";
 
-const VALID_LOCALES = new Set<ColorPickerLocale>(["en", "ko", "ja", "zh", "ar"]);
+const VALID_LOCALES = new Set<ColorPickerLocale>(["en", "ko", "ja", "zh", "ar", "es", "fr", "de", "pt"]);
 const VALID_FORMATS = new Set<ColorFormat>(["hex", "rgb", "hsl", "oklch", "p3"]);
 
 export const BaseHTMLElement: typeof HTMLElement =

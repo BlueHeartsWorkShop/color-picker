@@ -477,7 +477,7 @@ import "@blueheartsworkshop/color-picker-vue/styles.css";
 </script>
 
 <cp-color-picker value="${parsed.hex}"${enableAlpha ? " enable-alpha" : ""}${localeAttr}${dirAttr}></cp-color-picker>
-<cp-color-input value="${parsed.hex}" clearable copyable${localeAttr}${dirAttr}></cp-color-input>
+<cp-color-input value="${parsed.hex}" clearable${localeAttr}${dirAttr}></cp-color-input>
 <cp-gradient-picker value="${gradient}"></cp-gradient-picker>`,
         core: `import { ColorController, describeColor, getApcaReport, getContrastReport, getLocaleDirection } from "@blueheartsworkshop/color-picker-core";
 
@@ -533,7 +533,7 @@ const color = ref("${parsed.hex}");
 </script>
 
 <${wcTag}
-  value="${parsed.hex}"${variant === "color-input" ? " clearable copyable" : ""}${enableAlpha ? " enable-alpha" : ""}${disAttr}${themeAttr}${localeAttr}${dirAttr}
+  value="${parsed.hex}"${variant === "color-input" ? " clearable" : ""}${enableAlpha ? " enable-alpha" : ""}${disAttr}${themeAttr}${localeAttr}${dirAttr}
 ></${wcTag}>`,
       core: `import { ColorController, describeColor, getApcaReport, getContrastReport, getLocaleDirection } from "@blueheartsworkshop/color-picker-core";
 
@@ -715,7 +715,7 @@ controller.subscribe((snap) => {
               <span className="brand-dot" style={{ background: parsed.rgb }} aria-hidden="true" />
               <span>color-picker</span>
             </a>
-            <span className="version-badge">v0.5.1</span>
+            <span className="version-badge">v0.5.2</span>
           </div>
 
           <nav className="site-nav" aria-label="Primary">
@@ -1236,7 +1236,7 @@ import "@blueheartsworkshop/color-picker-react/styles.css";
 
 <!-- Web Components usage (no framework required): -->
 <cp-color-picker value="#336699" enable-alpha></cp-color-picker>
-<cp-color-input value="#10B981" clearable copyable></cp-color-input>
+<cp-color-input value="#10B981" clearable></cp-color-input>
 <cp-gradient-picker value="linear-gradient(90deg, #336699 0%, #10B981 100%)"></cp-gradient-picker>`}</code>
           </pre>
         </section>

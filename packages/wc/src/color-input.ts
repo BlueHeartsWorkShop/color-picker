@@ -306,6 +306,9 @@ export class CpColorInputElement extends CpBaseElement {
     this.#render();
     this._syncFormValue(this.#value);
     this.#syncValidation();
+    if (this.#open) {
+      this.#attachOutsideListener();
+    }
   }
 
   disconnectedCallback(): void {

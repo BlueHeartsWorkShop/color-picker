@@ -96,7 +96,10 @@ export function ColorPickerPopover({
   const panelRef = useRef<HTMLDivElement>(null);
   const dialogId = useId();
   const anchorName = `--cp-anchor-${dialogId.replace(/[^a-zA-Z0-9_-]/g, "") || "0"}`;
-  const useAnchorPositioning = supportsCssAnchorPositioning();
+  const [useAnchorPositioning, setUseAnchorPositioning] = useState(false);
+  useEffect(() => {
+    setUseAnchorPositioning(supportsCssAnchorPositioning());
+  }, []);
   const anchorStyles = useAnchorPositioning
     ? getPopoverAnchorStyles(anchorName, { side, align, sideOffset, collisionPadding })
     : undefined;

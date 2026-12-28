@@ -87,7 +87,7 @@ export function getContrastCurve(
   steps = 32,
 ): ContrastCurvePoint[] {
   const bg = toRgb(background);
-  if (!bg || !Number.isFinite(targetRatio) || targetRatio < 1) return [];
+  if (!bg || !Number.isFinite(hue) || !Number.isFinite(targetRatio) || targetRatio < 1) return [];
   const count = Number.isFinite(steps) ? Math.max(1, Math.floor(steps)) : 32;
   const bgLum = getRelativeLuminance(bg);
   const luminanceAt = (s: number, v: number) => getRelativeLuminance(hsvToRgb({ h: hue, s, v, a: 1 }));

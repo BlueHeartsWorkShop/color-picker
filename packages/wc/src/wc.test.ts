@@ -373,4 +373,27 @@ describe("<cp-gradient-picker>", () => {
     expect(el.shadowRoot?.querySelector<HTMLButtonElement>('[part="add-stop"]')?.disabled).toBe(false);
     expect(el.shadowRoot?.querySelector<CpColorPickerElement>('[part="picker"]')?.disabled).toBe(false);
   });
+
+  it("accepts all 9 core locales on web components", () => {
+    const el = document.createElement("cp-color-picker") as CpColorPickerElement;
+    document.body.appendChild(el);
+    for (const locale of ["en", "ko", "ja", "zh", "ar", "es", "fr", "de", "pt"] as const) {
+      el.setAttribute("locale", locale);
+      expect(el.locale).toBe(locale);
+    }
+  });
+
+  it("re-attaches outside pointerdown listener after DOM reconnection while open", () => {
+    const el = document.createElement("cp-color-input") as CpColorInputElement;
+    document.body.appendChild(el);
+    el.open = true;
+    expect(el.open).toBe(true);
+
+    el.remove();
+    document.body.appendChild(el);
+    expect(el.open).toBe(true);
+
+    document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    expect(el.open).toBe(false);
+  });
 });

@@ -64,7 +64,8 @@ const dispatch = createEventDispatcher<{
 
 let generatedId: string | undefined;
 const anchorName = `--cp-anchor-${++anchorUid}`;
-let useAnchorPositioning = supportsCssAnchorPositioning();
+let useAnchorPositioning = false;
+let mounted = false;
 let rootEl: HTMLDivElement;
 const FOCUSABLE_SELECTOR =
   'input:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"]), [role="slider"]:not([aria-disabled="true"])';
@@ -232,7 +233,7 @@ async function syncOpenState(
   _collisionPadding: number | undefined,
 ) {
   if (isOpen) {
-    useAnchorPositioning = supportsCssAnchorPositioning();
+    if (mounted) useAnchorPositioning = supportsCssAnchorPositioning();
     cancelClose();
     rendered = true;
     attachListeners();
@@ -281,6 +282,8 @@ async function syncOpenState(
 $: void syncOpenState(open, side, align, resolvedDir, sideOffset, collisionPadding);
 
 onMount(() => {
+  mounted = true;
+  useAnchorPositioning = supportsCssAnchorPositioning();
   generatedId = `cp-popover-${++popoverUid}`;
 });
 

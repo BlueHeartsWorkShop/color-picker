@@ -61,23 +61,27 @@ export const clamp = (n: number, min: number, max: number) => {
 };
 
 export function hsvToRgb({ h, s, v, a }: Hsva): Rgba {
-  const hh = (((h % 360) + 360) % 360) / 60;
+  const safeH = Number.isFinite(h) ? h : 0;
+  const safeS = clamp(s, 0, 1);
+  const safeV = clamp(v, 0, 1);
+  const safeA = clamp(a, 0, 1);
+  const hh = (((safeH % 360) + 360) % 360) / 60;
   const i = Math.floor(hh);
   const f = hh - i;
-  const p = v * (1 - s);
-  const q = v * (1 - f * s);
-  const t = v * (1 - (1 - f) * s);
+  const p = safeV * (1 - safeS);
+  const q = safeV * (1 - f * safeS);
+  const t = safeV * (1 - (1 - f) * safeS);
   const [r, g, b] = (
     [
-      [v, t, p],
-      [q, v, p],
-      [p, v, t],
-      [p, q, v],
-      [t, p, v],
-      [v, p, q],
+      [safeV, t, p],
+      [q, safeV, p],
+      [p, safeV, t],
+      [p, q, safeV],
+      [t, p, safeV],
+      [safeV, p, q],
     ] as const
   )[i % 6];
-  return { r: Math.round(r * 255), g: Math.round(g * 255), b: Math.round(b * 255), a };
+  return { r: Math.round(r * 255), g: Math.round(g * 255), b: Math.round(b * 255), a: safeA };
 }
 
 /**
@@ -108,9 +112,13 @@ export function hsvToHsl({ h, s, v, a }: Hsva): Hsla {
 }
 
 export function hslToHsv({ h, s, l, a }: Hsla): Hsva {
-  const v = l + s * Math.min(l, 1 - l);
-  const sv = v === 0 ? 0 : 2 * (1 - l / v);
-  return { h: ((h % 360) + 360) % 360, s: clamp(sv, 0, 1), v: clamp(v, 0, 1), a: clamp(a, 0, 1) };
+  const safeH = Number.isFinite(h) ? h : 0;
+  const safeS = clamp(s, 0, 1);
+  const safeL = clamp(l, 0, 1);
+  const safeA = clamp(a, 0, 1);
+  const v = safeL + safeS * Math.min(safeL, 1 - safeL);
+  const sv = v === 0 ? 0 : 2 * (1 - safeL / v);
+  return { h: ((safeH % 360) + 360) % 360, s: clamp(sv, 0, 1), v: clamp(v, 0, 1), a: safeA };
 }
 
 /** Converts HWB to sRGBA. Whiteness and blackness are fractions. */

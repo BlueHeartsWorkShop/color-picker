@@ -3,8 +3,8 @@
   "name": "color-picker",
   "type": "registry:ui",
   "title": "Color Picker (React)",
-  "description": "Accessible shadcn-ready color picker suite with OKLCH, Wide-Gamut P3, Gradient, Wheel, ColorInput, Popover, APCA/WCAG ContrastBadge, and 9-locale EN/KO/JA/ZH/AR/ES/FR/DE/PT i18n with RTL (v0.5.1).",
-  "dependencies": ["@blueheartsworkshop/color-picker-react@^0.5.1"],
+  "description": "Accessible shadcn-ready color picker suite with OKLCH, Wide-Gamut P3, Gradient, Wheel, ColorInput, Popover, APCA/WCAG ContrastBadge, and 9-locale EN/KO/JA/ZH/AR/ES/FR/DE/PT i18n with RTL (v0.5.2).",
+  "dependencies": ["@blueheartsworkshop/color-picker-react@^0.5.2"],
   "files": [
     {
       "path": "components/ui/color-picker.tsx",

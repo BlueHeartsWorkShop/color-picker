@@ -12,6 +12,5 @@ All four packages share one version and are published together.
 
 Setup, once:
 
-- npm: create an automation token and add it as the `NPM_TOKEN` secret of the `npm` environment
-  (Settings → Environments → npm). Optionally add required reviewers to that environment.
+- npm: register `BlueHeartsWorkShop/color-picker` and `release.yml` (environment `npm`) as a [trusted publisher](https://docs.npmjs.com/trusted-publishers) for each package so CI publishes via OIDC without an `NPM_TOKEN` secret. Optionally add required reviewers to the `npm` environment (Settings → Environments → npm).
 - GitHub Pages: Settings → Pages → Source: **GitHub Actions**.

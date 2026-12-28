@@ -70,4 +70,9 @@ Passing `locale="ar"` automatically applies `dir="rtl"` on the component root (o
 
 `color-picker`, `color-picker-root`, `chrome-color-picker`, `wheel-color-picker`, `compact-color-picker`, `circle-color-picker`, `swatches-color-picker`, `slider-color-picker`, `gradient-color-picker`, `gradient-preview`, `gradient-bar`, `gradient-stop`, `gradient-controls`, `gradient-angle`, `gradient-remove`, `gradient-type-*`, `popover-trigger`, `popover-content`, `color-input`, `color-input-trigger`, `color-input-field`, `color-input-copy`, `color-input-clear`, `area`, `sv-thumb`, `color-wheel`, `wheel-ring`, `wheel-thumb`, `hue-slider`, `alpha-slider`, `channel-slider`, `hex-row`, `eyedropper`, `swatch`, `compare-swatch`, `compare-before`, `compare-after`, `hex-input`, `format-bar`, `format-toggle`, `channels`, `channel-r`, `channel-g`, `channel-b`, `channel-h`, `channel-s`, `channel-l`, `channel-c`, `channel-a`, `channel-oklch-l`, `channel-oklch-c`, `channel-oklch-h`, `recent`, `recent-swatch`, `swatch-grid`, `swatch-item`, `shade-swatch`, `strip-swatch`, `contrast-badge`, `contrast-level` (plus dynamic `*-slider` slots on `ColorPickerChannelSlider`).
 
+**Framework-specific [data-slot] naming groups:**
+
+- `channel-slider` (React & Svelte `ColorPickerChannelSlider`) / `{hue|alpha|red|green|blue|lightness|chroma}-slider` (Vue `ColorPickerChannelSlider`)
+- `channel-oklch-l`, `channel-oklch-c`, `channel-oklch-h` (React OKLCH inputs) / `channel-l`, `channel-c`, `channel-h` (Vue & Svelte OKLCH inputs)
+
 For Shadow DOM styling hooks in `@blueheartsworkshop/color-picker-wc`, use `::part(...)` selectors listed in [`packages/wc/README.md`](../packages/wc/README.md).

@@ -7,6 +7,18 @@
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-28
+
+### 수정
+
+- `getContrastCurve`에서 비유한 `hue` 입력 시 `[]` 반환 계약을 복원하고, 유한하지만 범위 밖인 `hue`만 `[0, 360)`으로 정규화.
+- `describeColor`·`getLabels`에 비유한 `hue` 폴백(`0`) 및 프로토타입 키 오염 방지용 자체 속성 검사 추가.
+- `rgbToHsv`, `hsvToHsl`, `linearSrgbToOklchUnclamped`, `oklchToLinearSrgb`, `formatOklch`, `apcaLuminance`, `toLinear`에 비유한/범위 방어를 추가하고, `simulateColorBlindness`·`getColorHarmony`에 미지원 런타임 키 가드 추가.
+- Vue `GradientColorPicker`의 `stop.setPointerCapture?.(e.pointerId)`를 `try/catch`로 감싸 합성 포인터 이벤트에서 `NotFoundError`가 발생해도 `controller.selectStop(id)`가 실행되도록 수정.
+- React `ColorInput`에 `copyTimerRef`를 추가해 연속 복사 시 기존 타이머를 정리하고 언마운트 시 해제.
+- `packages/core/src/core.test.ts` 회귀 테스트 오류와 `packages/wc/src/wc.test.ts`의 `<cp-color-picker>` 로케일 `aria-label` 검증 테스트를 수정.
+- `docs/theming.md` 및 `docs/theming.ko.md`에 프레임워크별 `[data-slot]` 명명 그룹을 문서화.
+
 ## [0.5.2] - 2026-12-28
 
 ### 수정

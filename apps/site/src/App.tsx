@@ -715,7 +715,7 @@ controller.subscribe((snap) => {
               <span className="brand-dot" style={{ background: parsed.rgb }} aria-hidden="true" />
               <span>color-picker</span>
             </a>
-            <span className="version-badge">v0.5.2</span>
+            <span className="version-badge">v0.5.3</span>
           </div>
 
           <nav className="site-nav" aria-label="Primary">

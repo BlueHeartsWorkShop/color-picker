@@ -270,7 +270,8 @@ const COLOR_WORDS: Record<ColorPickerLocale, ColorWords> = {
 
 /** Returns a concise human-readable description of an HSVA color for screen readers (`aria-valuetext`). */
 export function describeColor(hsva: Hsva, locale: ColorPickerLocale = "en"): string {
-  const words = COLOR_WORDS[locale] ?? COLOR_WORDS.en;
+  // biome-ignore lint/suspicious/noPrototypeBuiltins: package tsconfig targets ES2020 without Object.hasOwn
+  const words = Object.prototype.hasOwnProperty.call(COLOR_WORDS, locale) ? COLOR_WORDS[locale] : COLOR_WORDS.en;
   const s = clamp(hsva.s, 0, 1);
   const v = clamp(hsva.v, 0, 1);
   const a = clamp(hsva.a, 0, 1);
@@ -284,7 +285,7 @@ export function describeColor(hsva: Hsva, locale: ColorPickerLocale = "en"): str
     return tone + alphaSuffix;
   }
 
-  const normalizedHue = ((hsva.h % 360) + 360) % 360;
+  const normalizedHue = Number.isFinite(hsva.h) ? ((hsva.h % 360) + 360) % 360 : 0;
   const band = Math.round(normalizedHue / 30) % 12;
   const hueName = words.hues[band];
 
@@ -587,6 +588,7 @@ const LABELS: Record<ColorPickerLocale, ColorPickerLabels> = {
 };
 
 export function getLabels(locale: ColorPickerLocale = "en", overrides?: Partial<ColorPickerLabels>): ColorPickerLabels {
-  const base = LABELS[locale] ?? LABELS.en;
+  // biome-ignore lint/suspicious/noPrototypeBuiltins: package tsconfig targets ES2020 without Object.hasOwn
+  const base = Object.prototype.hasOwnProperty.call(LABELS, locale) ? LABELS[locale] : LABELS.en;
   return overrides ? { ...base, ...overrides } : base;
 }

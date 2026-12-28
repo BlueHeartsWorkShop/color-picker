@@ -8,6 +8,18 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-28
+
+### Fixed
+
+- Restored `getContrastCurve` contract to return `[]` for non-finite `hue` values while still wrapping finite out-of-range hues to `[0, 360)`.
+- Hardened `describeColor` and `getLabels` against non-finite hues and prototype-key locale lookups using own-property checks.
+- Guarded `rgbToHsv`, `hsvToHsl`, `linearSrgbToOklchUnclamped`, `oklchToLinearSrgb`, `formatOklch`, `apcaLuminance`, and `toLinear` against non-finite/out-of-range inputs, and guarded `simulateColorBlindness` / `getColorHarmony` against unknown runtime keys.
+- Wrapped `stop.setPointerCapture?.(e.pointerId)` in `try/catch` in Vue `GradientColorPicker` so synthetic pointer events cannot skip `controller.selectStop(id)`.
+- Cleared and tracked the copy-feedback timeout via `copyTimerRef` in React `ColorInput` to prevent premature reset and post-unmount state updates.
+- Fixed regression tests in `packages/core/src/core.test.ts` and moved/fixed `<cp-color-picker>` localized `aria-label` assertions in `packages/wc/src/wc.test.ts`.
+- Documented framework-specific `[data-slot]` naming groups in `docs/theming.md` and `docs/theming.ko.md`.
+
 ## [0.5.2] - 2026-12-28
 
 ### Fixed

@@ -1,3 +1,4 @@
+import { getLabels } from "@blueheartsworkshop/color-picker-core";
 import axe from "axe-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -97,6 +98,27 @@ describe("<cp-color-picker>", () => {
     el.enableAlpha = true;
     expect(alphaSlider?.hidden).toBe(false);
     expect(el.hasAttribute("enable-alpha")).toBe(true);
+  });
+
+  it("accepts es, fr, de, pt locales and applies localized aria-labels", () => {
+    const en = getLabels("en");
+    for (const locale of ["es", "fr", "de", "pt"] as const) {
+      const el = document.createElement("cp-color-picker") as CpColorPickerElement;
+      el.setAttribute("value", "#3B82F6");
+      el.setAttribute("locale", locale);
+      document.body.appendChild(el);
+
+      const t = getLabels(locale);
+      expect(el.locale).toBe(locale);
+
+      const areaLabel = el.shadowRoot?.querySelector('[part="area"]')?.getAttribute("aria-label");
+      const hueLabel = el.shadowRoot?.querySelector('[part="hue"]')?.getAttribute("aria-label");
+      expect(areaLabel).toBe(t.colorArea);
+      expect(hueLabel).toBe(t.hueSlider);
+      expect(hueLabel).not.toBe(en.hueSlider);
+
+      document.body.removeChild(el);
+    }
   });
 
   it("dispatches bubbling composed input and change events from hue slider and keyboard area navigation", () => {

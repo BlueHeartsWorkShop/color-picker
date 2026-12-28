@@ -117,7 +117,11 @@ function onStopPointerDown(id: string, e: PointerEvent) {
   draggingId = id;
   dragged = false;
   stop.focus();
-  stop.setPointerCapture?.(e.pointerId);
+  try {
+    stop.setPointerCapture?.(e.pointerId);
+  } catch {
+    // Synthetic or already-released pointer events may throw NotFoundError.
+  }
   controller.selectStop(id);
 }
 

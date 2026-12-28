@@ -113,6 +113,7 @@ export const ColorInput = forwardRef<HTMLInputElement, ColorInputProps>(function
   const [rendered, setRendered] = useState(false);
   const [closing, setClosing] = useState(false);
   const closeTimerRef = useRef<number | undefined>(undefined);
+  const copyTimerRef = useRef<number | undefined>(undefined);
   const [copied, setCopied] = useState(false);
   const [coords, setCoords] = useState({ top: 0, left: 0, side });
   const focused = useRef(false);
@@ -291,12 +292,27 @@ export const ColorInput = forwardRef<HTMLInputElement, ColorInputProps>(function
     if (commit) onChangeEnd?.(next, snap);
   };
 
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current !== undefined) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    },
+    [],
+  );
+
   const handleCopy = async () => {
     if (!currentValue || disabled) return;
     try {
       await navigator.clipboard?.writeText(currentValue);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 1200);
+      if (copyTimerRef.current !== undefined) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        copyTimerRef.current = undefined;
+        setCopied(false);
+      }, 1200);
     } catch {
       // Clipboard API unavailable.
     }

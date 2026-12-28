@@ -61,7 +61,7 @@ export const clamp = (n: number, min: number, max: number) => {
 };
 
 export function hsvToRgb({ h, s, v, a }: Hsva): Rgba {
-  const safeH = Number.isFinite(h) ? h : 0;
+  const safeH = Number.isFinite(h) ? ((h % 360) + 360) % 360 : 0;
   const safeS = clamp(s, 0, 1);
   const safeV = clamp(v, 0, 1);
   const safeA = clamp(a, 0, 1);
@@ -89,36 +89,40 @@ export function hsvToRgb({ h, s, v, a }: Hsva): Rgba {
  * so dragging to a gray point does not reset the hue slider.
  */
 export function rgbToHsv({ r, g, b, a }: Rgba, hueHint = 0): Hsva {
-  const rn = r / 255;
-  const gn = g / 255;
-  const bn = b / 255;
+  const rn = clamp(r, 0, 255) / 255;
+  const gn = clamp(g, 0, 255) / 255;
+  const bn = clamp(b, 0, 255) / 255;
   const max = Math.max(rn, gn, bn);
   const min = Math.min(rn, gn, bn);
   const d = max - min;
-  let h = hueHint;
+  let h = Number.isFinite(hueHint) ? ((hueHint % 360) + 360) % 360 : 0;
   if (d !== 0) {
     if (max === rn) h = 60 * (((gn - bn) / d) % 6);
     else if (max === gn) h = 60 * ((bn - rn) / d + 2);
     else h = 60 * ((rn - gn) / d + 4);
     if (h < 0) h += 360;
   }
-  return { h, s: max === 0 ? 0 : d / max, v: max, a };
+  return { h, s: max === 0 ? 0 : d / max, v: max, a: clamp(a, 0, 1) };
 }
 
 export function hsvToHsl({ h, s, v, a }: Hsva): Hsla {
-  const l = v * (1 - s / 2);
-  const sl = l === 0 || l === 1 ? 0 : (v - l) / Math.min(l, 1 - l);
-  return { h, s: sl, l, a };
+  const safeH = Number.isFinite(h) ? ((h % 360) + 360) % 360 : 0;
+  const safeS = clamp(s, 0, 1);
+  const safeV = clamp(v, 0, 1);
+  const safeA = clamp(a, 0, 1);
+  const l = safeV * (1 - safeS / 2);
+  const sl = l === 0 || l === 1 ? 0 : (safeV - l) / Math.min(l, 1 - l);
+  return { h: safeH, s: sl, l, a: safeA };
 }
 
 export function hslToHsv({ h, s, l, a }: Hsla): Hsva {
-  const safeH = Number.isFinite(h) ? h : 0;
+  const safeH = Number.isFinite(h) ? ((h % 360) + 360) % 360 : 0;
   const safeS = clamp(s, 0, 1);
   const safeL = clamp(l, 0, 1);
   const safeA = clamp(a, 0, 1);
   const v = safeL + safeS * Math.min(safeL, 1 - safeL);
   const sv = v === 0 ? 0 : 2 * (1 - safeL / v);
-  return { h: ((safeH % 360) + 360) % 360, s: clamp(sv, 0, 1), v: clamp(v, 0, 1), a: safeA };
+  return { h: safeH, s: clamp(sv, 0, 1), v: clamp(v, 0, 1), a: safeA };
 }
 
 /** Converts HWB to sRGBA. Whiteness and blackness are fractions. */
@@ -233,9 +237,13 @@ const linearDisplayP3ToXyz = (pr: number, pg: number, pb: number) => ({
 });
 
 function linearSrgbToOklchUnclamped(lr: number, lg: number, lb: number, a: number, hueHint = 0): Oklcha {
-  const l_ = 0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb;
-  const m_ = 0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb;
-  const s_ = 0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb;
+  const safeLr = Number.isFinite(lr) ? lr : 0;
+  const safeLg = Number.isFinite(lg) ? lg : 0;
+  const safeLb = Number.isFinite(lb) ? lb : 0;
+  const safeHint = Number.isFinite(hueHint) ? ((hueHint % 360) + 360) % 360 : 0;
+  const l_ = 0.4122214708 * safeLr + 0.5363325363 * safeLg + 0.0514459929 * safeLb;
+  const m_ = 0.2119034982 * safeLr + 0.6806995451 * safeLg + 0.1073969566 * safeLb;
+  const s_ = 0.0883024619 * safeLr + 0.2817188376 * safeLg + 0.6299787005 * safeLb;
 
   const lRoot = Math.cbrt(l_);
   const mRoot = Math.cbrt(m_);
@@ -246,7 +254,7 @@ function linearSrgbToOklchUnclamped(lr: number, lg: number, lb: number, a: numbe
   const labB = 0.0259040371 * lRoot + 0.7827717662 * mRoot - 0.808675766 * sRoot;
 
   const C = Math.hypot(labA, labB);
-  const H = C < 1e-6 ? ((hueHint % 360) + 360) % 360 : ((Math.atan2(labB, labA) * 180) / Math.PI + 360) % 360;
+  const H = C < 1e-6 ? safeHint : ((Math.atan2(labB, labA) * 180) / Math.PI + 360) % 360;
 
   return { l: clamp(L, 0, 1), c: Math.max(0, C), h: H, a: clamp(a, 0, 1) };
 }
@@ -277,7 +285,8 @@ function oklabToLinearSrgb(L: number, labA: number, labB: number): { r: number; 
 export function oklchToLinearSrgb({ l, c, h, a }: Oklcha): { r: number; g: number; b: number; a: number } {
   const L = clamp(l, 0, 1);
   const C = Number.isFinite(c) ? Math.max(0, c) : 0;
-  const rad = ((((h % 360) + 360) % 360) * Math.PI) / 180;
+  const safeH = Number.isFinite(h) ? ((h % 360) + 360) % 360 : 0;
+  const rad = (safeH * Math.PI) / 180;
   const { r, g, b } = oklabToLinearSrgb(L, C * Math.cos(rad), C * Math.sin(rad));
   return { r, g, b, a: clamp(a, 0, 1) };
 }
@@ -575,8 +584,10 @@ export function formatDisplayP3({ r, g, b, a }: DisplayP3a): string {
 export function formatOklch({ l, c, h, a }: Oklcha): string {
   const ll = Math.round(clamp(l, 0, 1) * 1000) / 1000;
   const cc = Math.round(clamp(c, 0, 0.4) * 1000) / 1000;
-  const hh = Math.round((((h % 360) + 360) % 360) * 10) / 10;
-  return a < 1 ? `oklch(${ll} ${cc} ${hh} / ${Math.round(a * 100) / 100})` : `oklch(${ll} ${cc} ${hh})`;
+  const safeH = Number.isFinite(h) ? ((h % 360) + 360) % 360 : 0;
+  const hh = Math.round(safeH * 10) / 10;
+  const safeA = clamp(a, 0, 1);
+  return safeA < 1 ? `oklch(${ll} ${cc} ${hh} / ${Math.round(safeA * 100) / 100})` : `oklch(${ll} ${cc} ${hh})`;
 }
 
 /** WCAG 2.1 relative luminance for an sRGB color (0..1). */

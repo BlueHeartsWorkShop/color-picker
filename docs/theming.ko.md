@@ -72,4 +72,9 @@ import "@blueheartsworkshop/color-picker-react/styles.css"; // 또는 -core / -v
 
 `color-picker`, `color-picker-root`, `chrome-color-picker`, `wheel-color-picker`, `compact-color-picker`, `circle-color-picker`, `swatches-color-picker`, `slider-color-picker`, `gradient-color-picker`, `gradient-preview`, `gradient-bar`, `gradient-stop`, `gradient-controls`, `gradient-angle`, `gradient-remove`, `gradient-type-*`, `popover-trigger`, `popover-content`, `color-input`, `color-input-trigger`, `color-input-field`, `color-input-copy`, `color-input-clear`, `area`, `sv-thumb`, `color-wheel`, `wheel-ring`, `wheel-thumb`, `hue-slider`, `alpha-slider`, `channel-slider`, `hex-row`, `eyedropper`, `swatch`, `compare-swatch`, `compare-before`, `compare-after`, `hex-input`, `format-bar`, `format-toggle`, `channels`, `channel-r`, `channel-g`, `channel-b`, `channel-h`, `channel-s`, `channel-l`, `channel-c`, `channel-a`, `channel-oklch-l`, `channel-oklch-c`, `channel-oklch-h`, `recent`, `recent-swatch`, `swatch-grid`, `swatch-item`, `shade-swatch`, `strip-swatch`, `contrast-badge`, `contrast-level` (`ColorPickerChannelSlider`의 동적 `*-slider` 슬롯 포함).
 
+**framework-specific [data-slot] naming groups:**
+
+- `channel-slider` (React & Svelte `ColorPickerChannelSlider`) / `{hue|alpha|red|green|blue|lightness|chroma}-slider` (Vue `ColorPickerChannelSlider`)
+- `channel-oklch-l`, `channel-oklch-c`, `channel-oklch-h` (React OKLCH inputs) / `channel-l`, `channel-c`, `channel-h` (Vue & Svelte OKLCH inputs)
+
 `@blueheartsworkshop/color-picker-wc`의 Shadow DOM 스타일링 훅은 [`packages/wc/README.md`](../packages/wc/README.md)의 `::part(...)` 목록을 참고하세요.

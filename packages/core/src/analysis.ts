@@ -28,7 +28,7 @@ export interface ApcaReport {
 }
 
 function apcaLuminance({ r, g, b }: Pick<Rgba, "r" | "g" | "b">): number {
-  const channel = (c: number) => (Math.min(255, Math.max(0, c)) / 255) ** 2.4;
+  const channel = (c: number) => (Math.min(255, Math.max(0, Number.isFinite(c) ? c : 0)) / 255) ** 2.4;
   const y = 0.2126729 * channel(r) + 0.7151522 * channel(g) + 0.072175 * channel(b);
   // Soft clamp near black to model flare (APCA SA98G blkClmp = 1.414).
   // biome-ignore lint/suspicious/noApproximativeNumericConstant: APCA SA98G specification constant 1.414
@@ -88,9 +88,10 @@ export function getContrastCurve(
 ): ContrastCurvePoint[] {
   const bg = toRgb(background);
   if (!bg || !Number.isFinite(hue) || !Number.isFinite(targetRatio) || targetRatio < 1) return [];
+  const safeHue = ((hue % 360) + 360) % 360;
   const count = Number.isFinite(steps) ? Math.max(1, Math.floor(steps)) : 32;
   const bgLum = getRelativeLuminance(bg);
-  const luminanceAt = (s: number, v: number) => getRelativeLuminance(hsvToRgb({ h: hue, s, v, a: 1 }));
+  const luminanceAt = (s: number, v: number) => getRelativeLuminance(hsvToRgb({ h: safeHue, s, v, a: 1 }));
 
   // Luminance rises with v, so each side of the background has at most one crossing per column.
   const trace = (lighter: boolean): ContrastCurvePoint[] => {
@@ -202,7 +203,7 @@ const CVD_MATRICES: Record<ColorBlindnessType, readonly [Row, Row, Row]> = {
 };
 
 const toLinear = (c: number) => {
-  const v = Math.min(255, Math.max(0, c)) / 255;
+  const v = Math.min(255, Math.max(0, Number.isFinite(c) ? c : 0)) / 255;
   return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
 };
 
@@ -212,6 +213,8 @@ const toByte = (v: number) => {
 };
 
 export function simulateColorBlindness(color: string | Rgba, type: ColorBlindnessType): Rgba | null {
+  // biome-ignore lint/suspicious/noPrototypeBuiltins: package tsconfig targets ES2020 without Object.hasOwn
+  if (!Object.prototype.hasOwnProperty.call(CVD_MATRICES, type)) return null;
   const rgb = typeof color === "string" ? parseColor(color) : color;
   if (!rgb) return null;
   const linear = [toLinear(rgb.r), toLinear(rgb.g), toLinear(rgb.b)] as const;
@@ -250,6 +253,8 @@ export function getColorHarmony(color: string, scheme: ColorHarmonyScheme): stri
     return [rgbaToHex(rgb, true), ...variations];
   }
 
+  // biome-ignore lint/suspicious/noPrototypeBuiltins: package tsconfig targets ES2020 without Object.hasOwn
+  if (!Object.prototype.hasOwnProperty.call(HUE_OFFSETS, scheme)) return [];
   return HUE_OFFSETS[scheme].map((offset) => rgbaToHex(hsvToRgb({ ...hsv, h: hsv.h + offset }), true));
 }
 

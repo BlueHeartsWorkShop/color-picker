@@ -1,6 +1,6 @@
 {
   "name": "@blueheartsworkshop/color-picker-wc",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Framework-agnostic Web Components color picker & gradient editor — Shadow DOM, form-associated custom elements, OKLCH, Display P3, and APCA/WCAG contrast",
   "license": "MIT",
   "author": "BlueHeartsWorkShop (https://github.com/BlueHeartsWorkShop)",

@@ -1457,3 +1457,202 @@ describe("GradientController", () => {
     expect(calls).toBe(9);
   });
 });
+
+describe("regression NaN/Infinity guards", () => {
+  it("hsvToRgb does not throw and returns finite values for NaN/Infinity/out-of-range inputs", () => {
+    // NaN hue
+    expect(() => hsvToRgb({ h: NaN, s: 0.5, v: 0.5, a: 0.5 })).not.toThrow();
+    const r1 = hsvToRgb({ h: NaN, s: 0.5, v: 0.5, a: 0.5 });
+    expect(Number.isFinite(r1.r)).toBe(true);
+    expect(Number.isFinite(r1.g)).toBe(true);
+    expect(Number.isFinite(r1.b)).toBe(true);
+    expect(Number.isFinite(r1.a)).toBe(true);
+
+    // Infinity hue
+    expect(() => hsvToRgb({ h: Infinity, s: 0.5, v: 0.5, a: 0.5 })).not.toThrow();
+    const r2 = hsvToRgb({ h: Infinity, s: 0.5, v: 0.5, a: 0.5 });
+    expect(Number.isFinite(r2.r)).toBe(true);
+    expect(Number.isFinite(r2.g)).toBe(true);
+    expect(Number.isFinite(r2.b)).toBe(true);
+
+    // Negative Infinity hue
+    expect(() => hsvToRgb({ h: -Infinity, s: 0.5, v: 0.5, a: 0.5 })).not.toThrow();
+    const r3 = hsvToRgb({ h: -Infinity, s: 0.5, v: 0.5, a: 0.5 });
+    expect(Number.isFinite(r3.r)).toBe(true);
+
+    // Out-of-range hue (e.g. 720, -10)
+    expect(() => hsvToRgb({ h: 720, s: 0.5, v: 0.5, a: 0.5 })).not.toThrow();
+    const r4 = hsvToRgb({ h: 720, s: 0.5, v: 0.5, a: 0.5 });
+    expect(Number.isFinite(r4.r)).toBe(true);
+
+    // Out-of-range saturation
+    expect(() => hsvToRgb({ h: 0, s: Number.NaN, v: 0.5, a: 0.5 })).not.toThrow();
+    const r5 = hsvToRgb({ h: 0, s: Number.NaN, v: 0.5, a: 0.5 });
+    expect(Number.isFinite(r5.r)).toBe(true);
+
+    // Out-of-range value
+    expect(() => hsvToRgb({ h: 0, s: 0.5, v: Number.NaN, a: 0.5 })).not.toThrow();
+    const r6 = hsvToRgb({ h: 0, s: 0.5, v: Number.NaN, a: 0.5 });
+    expect(Number.isFinite(r6.r)).toBe(true);
+
+    // Out-of-range alpha
+    expect(() => hsvToRgb({ h: 0, s: 0.5, v: 0.5, a: Number.NaN })).not.toThrow();
+    const r7 = hsvToRgb({ h: 0, s: 0.5, v: 0.5, a: Number.NaN });
+    expect(Number.isFinite(r7.r)).toBe(true);
+    expect(Number.isFinite(r7.a)).toBe(true);
+  });
+
+  it("hslToHsv does not throw and returns finite values for NaN/Infinity/out-of-range inputs", () => {
+    // NaN hue
+    expect(() => hslToHsv({ h: NaN, s: 0.5, l: 0.5, a: 0.5 })).not.toThrow();
+    const r1 = hslToHsv({ h: NaN, s: 0.5, l: 0.5, a: 0.5 });
+    expect(Number.isFinite(r1.h)).toBe(true);
+    expect(Number.isFinite(r1.s)).toBe(true);
+    expect(Number.isFinite(r1.v)).toBe(true);
+
+    // Infinity hue
+    expect(() => hslToHsv({ h: Infinity, s: 0.5, l: 0.5, a: 0.5 })).not.toThrow();
+    const r2 = hslToHsv({ h: Infinity, s: 0.5, l: 0.5, a: 0.5 });
+    expect(Number.isFinite(r2.h)).toBe(true);
+
+    // Negative Infinity hue
+    expect(() => hslToHsv({ h: -Infinity, s: 0.5, l: 0.5, a: 0.5 })).not.toThrow();
+    const r3 = hslToHsv({ h: -Infinity, s: 0.5, l: 0.5, a: 0.5 });
+    expect(Number.isFinite(r3.h)).toBe(true);
+
+    // Out-of-range hue
+    expect(() => hslToHsv({ h: 720, s: 0.5, l: 0.5, a: 0.5 })).not.toThrow();
+    const r4 = hslToHsv({ h: 720, s: 0.5, l: 0.5, a: 0.5 });
+    expect(Number.isFinite(r4.h)).toBe(true);
+
+    // Out-of-range saturation
+    expect(() => hslToHsv({ h: 0, s: Number.NaN, l: 0.5, a: 0.5 })).not.toThrow();
+    const r5 = hslToHsv({ h: 0, s: Number.NaN, l: 0.5, a: 0.5 });
+    expect(Number.isFinite(r5.s)).toBe(true);
+
+    // Out-of-range lightness
+    expect(() => hslToHsv({ h: 0, s: 0.5, l: Number.NaN, a: 0.5 })).not.toThrow();
+    const r6 = hslToHsv({ h: 0, s: 0.5, l: Number.NaN, a: 0.5 });
+    expect(Number.isFinite(r6.v)).toBe(true);
+    expect(Number.isFinite(r6.h)).toBe(true);
+    expect(Number.isFinite(r6.s)).toBe(true);
+    expect(Number.isFinite(r6.a)).toBe(true);
+
+    // Out-of-range alpha
+    expect(() => hslToHsv({ h: 0, s: 0.5, l: 0.5, a: Number.NaN })).not.toThrow();
+    const r7 = hslToHsv({ h: 0, s: 0.5, l: 0.5, a: Number.NaN });
+    expect(Number.isFinite(r7.a)).toBe(true);
+    expect(Number.isFinite(r7.h)).toBe(true);
+    expect(Number.isFinite(r7.s)).toBe(true);
+    expect(Number.isFinite(r7.v)).toBe(true);
+  });
+
+  it("getContrastCurve does not throw and returns empty array for NaN/Infinity/out-of-range hue", () => {
+    // NaN hue
+    expect(() => getContrastCurve(Number.NaN, "#FFFFFF")).not.toThrow();
+    const c1 = getContrastCurve(Number.NaN, "#FFFFFF");
+    expect(Array.isArray(c1)).toBe(true);
+    expect(c1).toEqual([]);
+
+    // Infinity hue
+    expect(() => getContrastCurve(Number.POSITIVE_INFINITY, "#FFFFFF")).not.toThrow();
+    const c2 = getContrastCurve(Number.POSITIVE_INFINITY, "#FFFFFF");
+    expect(Array.isArray(c2)).toBe(true);
+    expect(c2).toEqual([]);
+
+    // Negative Infinity hue
+    expect(() => getContrastCurve(Number.NEGATIVE_INFINITY, "#FFFFFF")).not.toThrow();
+    const c3 = getContrastCurve(Number.NEGATIVE_INFINITY, "#FFFFFF");
+    expect(Array.isArray(c3)).toBe(true);
+    expect(c3).toEqual([]);
+
+    // Out-of-range hue (720 should wrap, but should not throw)
+    expect(() => getContrastCurve(720, "#FFFFFF")).not.toThrow();
+    const c4 = getContrastCurve(720, "#FFFFFF");
+    expect(Array.isArray(c4)).toBe(true);
+
+    // targetRatio out of range
+    expect(() => getContrastCurve(0, "#FFFFFF", 22)).not.toThrow();
+    const c5 = getContrastCurve(0, "#FFFFFF", 22);
+    expect(Array.isArray(c5)).toBe(true);
+    expect(c5).toEqual([]);
+
+    // Invalid background
+    expect(() => getContrastCurve(0, "invalid")).not.toThrow();
+    const c6 = getContrastCurve(0, "invalid");
+    expect(Array.isArray(c6)).toBe(true);
+    expect(c6).toEqual([]);
+  });
+
+  it("getSliderSwatches does not throw and returns safe fallback for NaN/Infinity/out-of-range hue", () => {
+    // NaN hue
+    expect(() => getSliderSwatches(Number.NaN)).not.toThrow();
+    const s1 = getSliderSwatches(Number.NaN);
+    expect(s1.length).toBe(6);
+
+    // Infinity hue
+    expect(() => getSliderSwatches(Number.POSITIVE_INFINITY)).not.toThrow();
+    const s2 = getSliderSwatches(Number.POSITIVE_INFINITY);
+    expect(s2.length).toBe(6);
+
+    // Negative Infinity hue
+    expect(() => getSliderSwatches(Number.NEGATIVE_INFINITY)).not.toThrow();
+    const s3 = getSliderSwatches(Number.NEGATIVE_INFINITY);
+    expect(s3.length).toBe(6);
+
+    // Out-of-range hue (should wrap safely)
+    const s4 = getSliderSwatches(720);
+    expect(s4.length).toBe(6);
+
+    // Out-of-range hue (-10 should wrap)
+    const s5 = getSliderSwatches(-10);
+    expect(s5.length).toBe(6);
+
+    // Verify all returned hex values are valid
+    const hexRe = /^#[0-9A-F]{6}$/;
+    for (const sw of [...s1, ...s2, ...s3, ...s4, ...s5]) {
+      expect(sw.hex).toMatch(hexRe);
+    }
+  });
+
+  it("guards describeColor and getLabels against non-finite hue and prototype keys", () => {
+    const desc = describeColor({ h: Number.NaN, s: 0.8, v: 0.8, a: 1 }, "en");
+    expect(desc).not.toContain("undefined");
+    expect(desc.length).toBeGreaterThan(0);
+
+    const descInf = describeColor({ h: Number.POSITIVE_INFINITY, s: 0.8, v: 0.8, a: 1 }, "en");
+    expect(descInf).not.toContain("undefined");
+
+    const protoLocale = "constructor" as unknown as Parameters<typeof getLabels>[0];
+    expect(describeColor({ h: 120, s: 0.8, v: 0.8, a: 1 }, protoLocale)).toBe(
+      describeColor({ h: 120, s: 0.8, v: 0.8, a: 1 }, "en"),
+    );
+    expect(getLabels(protoLocale).hueSlider).toBe(getLabels("en").hueSlider);
+  });
+
+  it("guards rgbToHsv, hsvToHsl, oklchToLinearSrgb, formatOklch, apca, CVD and harmony", () => {
+    const hsv = rgbToHsv({ r: Number.NaN, g: Number.POSITIVE_INFINITY, b: -10, a: Number.NaN }, Number.NaN);
+    expect(hsv).toEqual({ h: 0, s: 0, v: 0, a: 0 });
+
+    const hsl = hsvToHsl({ h: Number.NaN, s: Number.POSITIVE_INFINITY, v: Number.NaN, a: Number.NaN });
+    expect(hsl).toEqual({ h: 0, s: 0, l: 0, a: 0 });
+
+    const lin = oklchToLinearSrgb({ l: 0.5, c: 0.2, h: Number.NaN, a: Number.POSITIVE_INFINITY });
+    expect(Number.isFinite(lin.r)).toBe(true);
+    expect(Number.isFinite(lin.g)).toBe(true);
+    expect(Number.isFinite(lin.b)).toBe(true);
+    expect(lin.a).toBe(0);
+
+    expect(formatOklch({ l: 0.5, c: 0.2, h: Number.NaN, a: Number.NaN })).toBe("oklch(0.5 0.2 0 / 0)");
+    expect(formatOklch({ l: 0.5, c: 0.2, h: Number.POSITIVE_INFINITY, a: 1 })).toBe("oklch(0.5 0.2 0)");
+
+    const apca = getApcaContrast({ r: Number.NaN, g: Number.NaN, b: Number.NaN }, "#FFFFFF");
+    expect(apca).not.toBeNull();
+    expect(Number.isFinite(apca as number)).toBe(true);
+
+    expect(
+      simulateColorBlindness("#3B82F6", "constructor" as unknown as Parameters<typeof simulateColorBlindness>[1]),
+    ).toBeNull();
+    expect(getColorHarmony("#3B82F6", "constructor" as unknown as Parameters<typeof getColorHarmony>[1])).toEqual([]);
+  });
+});
